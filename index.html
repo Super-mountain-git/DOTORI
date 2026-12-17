@@ -204,14 +204,15 @@
   .info-box{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.55;color:var(--muted);margin-top:4px}
 
   /* ---------- 첫 화면: DOTORI 이야기 (흰 화면 대신) ---------- */
-  .intro{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .45s ease,visibility .45s}
+  .intro{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .1s ease,visibility .1s;animation:introIn .1s ease both}
+  @keyframes introIn{from{opacity:0}to{opacity:1}}
   .intro.hide{opacity:0;visibility:hidden}
   .intro .mark{width:72px;height:72px;margin-bottom:10px}
   .intro .word{font-size:clamp(40px,12vw,56px);letter-spacing:.06em;color:var(--text);margin:0}
   .intro .pron{margin:6px 0 18px;font-size:14px;color:#8A8178;letter-spacing:.02em}
   .intro .mean{margin:0;max-width:300px;font-size:14.5px;line-height:1.7;color:#7A7168}
   .intro .since{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));font-size:11px;letter-spacing:.3em;color:#9A9188}
-  @media (prefers-reduced-motion:reduce){.intro{transition:none}}
+  @media (prefers-reduced-motion:reduce){.intro{transition:none;animation:none}}
 
   /* ---------- 쿠키 배너 / 토스트 / 푸터 ---------- */
   .cookie{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;max-width:520px;margin:0 auto;background:var(--text);color:#fff;border-radius:18px;padding:16px;box-shadow:var(--shadow);display:none}
@@ -446,7 +447,7 @@ function applyData(d, fromCache){
   const name = state.settings.site_name || CONFIG.SITE_NAME;
   document.title = name;
   buildSynonyms(); renderHints();
-  renderChips(); render(); hideIntro();
+  renderChips(); render();
   if (!fromCache){
     const pid = new URLSearchParams(location.search).get('place');
     if (pid && state.places.some(p => p.id === pid)) openDetail(pid);
@@ -918,14 +919,13 @@ document.addEventListener('keydown', e => {
   const ov = $$('.overlay.open').pop(); if (ov) closeOverlay(ov);
 });
 
-/* 첫 화면은 최소 1.6초 보여주고, 데이터가 오면 닫음 (최대 3.2초, 누르면 바로 닫힘) */
-const introStart = Date.now();
+/* 첫 화면: 0.1초 스르륵 나타남 → 0.7초 보임 → 0.1초 스르륵 사라짐 (총 0.9초). 그동안 뒤에서 지도·데이터가 같이 로딩됨. 누르면 바로 닫힘 */
 function hideIntro(){
   const el = $('#intro'); if (!el || el.classList.contains('hide')) return;
-  setTimeout(() => { el.classList.add('hide'); setTimeout(() => el.remove(), 500); }, Math.max(0, 1600 - (Date.now() - introStart)));
+  el.classList.add('hide'); setTimeout(() => el.remove(), 150);
 }
-$('#intro').addEventListener('click', () => { $('#intro').classList.add('hide'); setTimeout(() => $('#intro') && $('#intro').remove(), 500); });
-setTimeout(hideIntro, 3200);
+$('#intro').addEventListener('click', hideIntro);
+setTimeout(hideIntro, 800);
 
 /* 시작: 화면 틀(스켈레톤)이 먼저 보이고 → 데이터 → 지도 순서 */
 MapLayer.init();
