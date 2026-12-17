@@ -5,11 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5EFE6">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Détour</title>
-<meta name="description" content="Détour — 일부러 돌아가서라도 가볼 만한 카페와 음식점만 모은 지도">
-<meta property="og:title" content="Détour">
-<meta property="og:description" content="일부러 돌아가서라도 가볼 만한 카페와 음식점만 모은 지도">
+<title>DOTORI · 다람쥐가 숨겨둔 맛집 지도</title>
+<meta name="description" content="DOTORI — 다람쥐가 숨겨둔 맛집 지도. 주인장과 찐친이 직접 가본 카페와 음식점만 모았어요.">
+<meta property="og:title" content="DOTORI · 다람쥐가 숨겨둔 맛집 지도">
+<meta property="og:description" content="주인장과 찐친이 직접 맛보고 몰래 묻어둔 카페와 음식점">
 <meta property="og:type" content="website">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="DOTORI">
 <link rel="preload" href="fonts/Diphylleia-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   /* 글꼴: 디필레아 (SIL OFL 1.1, fonts/OFL.txt) — 글꼴이 오기 전에도 화면 틀이 바로 보이도록 swap */
@@ -42,7 +45,7 @@
   .search input{flex:1;min-width:0;border:0;background:transparent;font-size:16px;height:100%;outline:none;-webkit-appearance:none;appearance:none}
   .search input::placeholder{color:var(--muted)}
   .search input::-webkit-search-cancel-button{display:none}
-  .search .ic{font-size:17px}
+  .search .logo-ic{width:28px;height:28px;flex:none;margin-left:-4px}
   .search .clear{border:0;background:var(--bg);width:34px;height:34px;border-radius:50%;font-size:14px;color:var(--muted);flex:none}
   .hints{display:none;margin-top:8px;gap:6px;flex-wrap:wrap}
   .hints.open{display:flex}
@@ -98,10 +101,8 @@
 
   /* ---------- 지도 핀 ---------- */
   .pin{position:relative;transform:translate(-50%,-100%);border:0;background:transparent;padding:0;cursor:pointer}
-  .pin .b{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--cafe);border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.25)}
-  .pin.food .b{background:var(--food)}
-  .pin .b i{transform:rotate(45deg);font-style:normal;font-size:16px}
-  .pin.active .b{width:44px;height:44px;background:var(--text)}
+  .pin svg{display:block;width:34px;height:44px;filter:drop-shadow(0 2px 3px rgba(60,40,20,.35));transition:transform .15s}
+  .pin.active svg{transform:scale(1.35);transform-origin:50% 100%}
   .me{width:18px;height:18px;border-radius:50%;background:#2F6BD8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,107,216,.25);transform:translate(-50%,-50%)}
   /* 미리보기 지도 (지도 키가 없을 때) */
   .pv{position:absolute;inset:0;background:
@@ -202,9 +203,10 @@
   .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
   .info-box{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.55;color:var(--muted);margin-top:4px}
 
-  /* ---------- 첫 화면: Détour 뜻 (흰 화면 대신) ---------- */
+  /* ---------- 첫 화면: DOTORI 이야기 (흰 화면 대신) ---------- */
   .intro{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .45s ease,visibility .45s}
   .intro.hide{opacity:0;visibility:hidden}
+  .intro .mark{width:72px;height:72px;margin-bottom:10px}
   .intro .word{font-size:clamp(40px,12vw,56px);letter-spacing:.06em;color:var(--text);margin:0}
   .intro .pron{margin:6px 0 18px;font-size:14px;color:#8A8178;letter-spacing:.02em}
   .intro .mean{margin:0;max-width:300px;font-size:14.5px;line-height:1.7;color:#7A7168}
@@ -227,9 +229,11 @@
 <body>
 <!-- 첫 화면: 데이터·지도를 불러오는 1초 남짓 동안 흰 화면 대신 이름의 뜻을 보여줌 (누르면 바로 닫힘) -->
 <div class="intro" id="intro" role="presentation">
-  <h1 class="word">Détour</h1>
-  <p class="pron">[de·tour] · 프랑스어, 명사</p>
-  <p class="mean">'돌아가는 길'이라는 뜻이에요.<br>일부러 돌아가서라도 가볼 만한<br>카페와 음식점만 모았어요.</p>
+  <img class="mark" src="icon.svg" alt="" width="72" height="72">
+  <h1 class="word">DOTORI</h1>
+  <p class="pron">[do·to·ri] · 다람쥐의 보물</p>
+  <p class="mean">다람쥐는 가을마다 가장 좋은 도토리만 골라<br>자기만 아는 자리에 숨겨둡니다.<br>그리고 배고픈 날, 그곳을 다시 찾아가죠.</p>
+  <p class="mean" style="margin-top:14px">DOTORI는 주인장과 찐친이<br>직접 맛보고 몰래 묻어둔 맛집 지도예요.</p>
   <span class="since">SINCE 2026</span>
 </div>
 <div id="app">
@@ -240,7 +244,7 @@
   <div class="top">
     <div class="bar">
       <form class="search" id="searchForm" role="search" onsubmit="return false">
-        <span class="ic" aria-hidden="true">🔍</span>
+        <img class="logo-ic" src="icon.svg" alt="" width="28" height="28">
         <label for="q" class="sr-only">맛집 검색</label>
         <input type="search" id="q" placeholder="뷰 좋은 카페, 식당, 라떼 맛집 등 검색" maxlength="40" autocomplete="off" enterkeyhint="search">
         <button type="button" class="clear" id="qClear" aria-label="검색어 지우기" hidden>✕</button>
@@ -339,7 +343,7 @@
    설정 — 올리기 전에 여기만 채우면 됩니다
    ========================================================= */
 const CONFIG = {
-  SITE_NAME: 'Détour',
+  SITE_NAME: 'DOTORI',
   API_URL: 'https://script.google.com/macros/s/AKfycbx1vgK1bXY3sojyx63H8awErYVHxu3z5soLRR1poyJT2Q15Gh_qFvfc5Z2kAk7A7Ksq/exec',   // 공개용 Apps Script (데투르 공개 API)
   KAKAO_JS_KEY: '0ecad46224a34e6b493bdad494986f23',   // 카카오 JS 키 (마이토일렛 앱 무료 쿼터 공유, 도메인 super-mountain-git.github.io 등록됨)
   GA_ID: '',            // 구글 애널리틱스 측정 ID (G-XXXX), 나중에
@@ -348,7 +352,7 @@ const CONFIG = {
 
 /* 미리보기용 예시 데이터 — 실제 가게가 아님 */
 const DEMO = {
-  settings: { site_name: 'Détour (미리보기)', keywords_카페: '디저트,브런치,작업하기좋은,뷰', keywords_음식점: '한식,양식,중식,일식,분식,기타', search_hints: '뷰 좋은 카페,라떼 맛집,디저트,데이트,혼밥', areas: '서울 강북,서울 강남,경기', ad_enabled: 'N' },
+  settings: { site_name: 'DOTORI (미리보기)', keywords_카페: '디저트,브런치,작업하기좋은,뷰', keywords_음식점: '한식,양식,중식,일식,분식,기타', search_hints: '뷰 좋은 카페,라떼 맛집,디저트,데이트,혼밥', areas: '서울 강북,서울 강남,경기', ad_enabled: 'N' },
   places: [
     { id:'demo1', name:'예시 카페 하나', category:'카페', keywords:'디저트,뷰', area:'서울 강북', dong:'외대앞/회기', address:'서울 동대문구 (예시 주소)', lat:37.5966, lng:127.0590, review:'예시 한줄평입니다. 실제 데이터를 넣으면 이 자리에 내 후기가 보여요.', tags:'조용한,창가자리', search:'라떼,아인슈페너,바스크치즈케이크', by:'주인장', photos:'', hours:'11:00 - 21:00', blog:'', visited:'2026-12-01' },
     { id:'demo2', name:'예시 한식당', category:'음식점', keywords:'한식', area:'서울 강북', dong:'외대앞/회기', address:'서울 동대문구 (예시 주소)', lat:37.5948, lng:127.0612, review:'예시 한줄평입니다.', tags:'혼밥,가성비', search:'김치찌개,제육볶음', by:'찐친', photos:'', hours:'', blog:'', visited:'2026-11-20' },
@@ -638,9 +642,17 @@ function loadScript(src){
     setTimeout(() => no(new Error('timeout')), 12000);
   });
 }
+/* 지도 핀: 똑바로 선 도토리 (아래 뾰족한 끝이 가게 위치). 카페 = 밝은 도토리, 음식점 = 진한 도토리 */
+function acornSVG(food){
+  const body = food ? '#C2703D' : '#E9A85B', cap = food ? '#6E4A2E' : '#9A6B47', line = food ? '#8E6244' : '#B88660';
+  return '<svg viewBox="-36 -58 72 98" aria-hidden="true"><path d="M-30 -16 Q-32 22 0 38 Q32 22 30 -16 Z" fill="' + body + '" stroke="#fff" stroke-width="3"/>'
+    + '<ellipse cx="0" cy="-22" rx="34" ry="22" fill="' + cap + '" stroke="#fff" stroke-width="3"/>'
+    + '<g stroke="' + line + '" stroke-width="3" stroke-linecap="round"><line x1="-20" y1="-37" x2="-20" y2="-7"/><line x1="-6" y1="-41" x2="-6" y2="-3"/><line x1="8" y1="-41" x2="8" y2="-3"/><line x1="22" y1="-36" x2="22" y2="-8"/><line x1="-29" y1="-30" x2="29" y2="-30"/><line x1="-30" y1="-16" x2="30" y2="-16"/></g>'
+    + '<rect x="-5" y="-55" width="10" height="12" rx="3" fill="' + line + '"/></svg>';
+}
 function pinEl(p, active){
-  const b = h('button', { type:'button', class:'pin' + (p.category === '음식점' ? ' food' : '') + (active ? ' active' : ''), 'aria-label': p.name },
-    h('span', { class:'b' }, h('i', { 'aria-hidden':'true', text: emoji(p) })));
+  const b = h('button', { type:'button', class:'pin' + (p.category === '음식점' ? ' food' : '') + (active ? ' active' : ''), 'aria-label': p.name + ' (' + p.category + ')' });
+  b.innerHTML = acornSVG(p.category === '음식점');   /* 고정된 그림만 넣음 (가게 글자는 aria-label로만) */
   b.addEventListener('click', e => { e.stopPropagation(); openDetail(p.id); });
   return b;
 }
@@ -906,14 +918,14 @@ document.addEventListener('keydown', e => {
   const ov = $$('.overlay.open').pop(); if (ov) closeOverlay(ov);
 });
 
-/* 첫 화면은 최소 0.9초 보여주고, 데이터가 오면 닫음 (최대 2.5초, 누르면 바로 닫힘) */
+/* 첫 화면은 최소 1.6초 보여주고, 데이터가 오면 닫음 (최대 3.2초, 누르면 바로 닫힘) */
 const introStart = Date.now();
 function hideIntro(){
   const el = $('#intro'); if (!el || el.classList.contains('hide')) return;
-  setTimeout(() => { el.classList.add('hide'); setTimeout(() => el.remove(), 500); }, Math.max(0, 900 - (Date.now() - introStart)));
+  setTimeout(() => { el.classList.add('hide'); setTimeout(() => el.remove(), 500); }, Math.max(0, 1600 - (Date.now() - introStart)));
 }
 $('#intro').addEventListener('click', () => { $('#intro').classList.add('hide'); setTimeout(() => $('#intro') && $('#intro').remove(), 500); });
-setTimeout(hideIntro, 2500);
+setTimeout(hideIntro, 3200);
 
 /* 시작: 화면 틀(스켈레톤)이 먼저 보이고 → 데이터 → 지도 순서 */
 MapLayer.init();
