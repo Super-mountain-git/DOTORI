@@ -52,7 +52,7 @@
   .hints button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:13.5px;box-shadow:var(--shadow);min-height:36px}
   .match{font-size:12px;color:var(--brown);margin-top:6px}
   .by{font-weight:700;color:var(--brown)}
-  .filters{margin-top:10px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .filters{margin:4px -14px -6px;padding:6px 14px 10px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;background:transparent}
   .filters::-webkit-scrollbar{display:none}
   .seg{display:flex;flex:none;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;box-shadow:var(--shadow)}
   .seg button{border:0;background:transparent;border-radius:999px;padding:7px 13px;font-size:14px;font-weight:700;color:var(--muted)}
@@ -65,7 +65,10 @@
   .sheet{position:absolute;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(70,50,30,.14);
     height:calc(42vh + 84px + env(safe-area-inset-bottom));height:calc(42dvh + 84px + env(safe-area-inset-bottom));transition:height .25s ease;display:flex;flex-direction:column}
   .sheet.full{height:88vh;height:88dvh}
-  .sheet-head{padding:6px 18px 8px;flex:none}
+  .sheet.mini{height:calc(84px + 66px + env(safe-area-inset-bottom))}
+  .sheet.mini .range,.sheet.mini .list{visibility:hidden}
+  .sheet.dragging{transition:none}
+  .sheet-head{padding:6px 18px 8px;flex:none;touch-action:none;cursor:grab}
   .handle{display:block;margin:0 auto 2px;width:88px;height:30px;border:0;background:transparent;position:relative}
   .handle::before{content:"";position:absolute;left:28px;right:28px;top:12px;height:5px;border-radius:5px;background:var(--line)}
   .sheet-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -85,7 +88,7 @@
   .tag{font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--bg);color:var(--muted)}
   .tag.cat{background:transparent;border:1.5px solid var(--brown);color:var(--brown)}
   .tag.cat.food{border-color:var(--food);color:var(--food)}
-  .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px;border-radius:14px;overflow:hidden}
+  .photos{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:4px;margin-top:10px;border-radius:14px;overflow:hidden}
   .photos .ph{aspect-ratio:1/1;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden}
   .photos img{width:100%;height:100%;object-fit:cover;display:block}
   .quote{margin:10px 0 0;font-size:14.5px;line-height:1.55;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -168,6 +171,7 @@
   .d-photos{display:flex;gap:6px;overflow-x:auto;border-radius:16px;scroll-snap-type:x mandatory}
   .d-photos .ph{flex:0 0 78%;aspect-ratio:4/3;border-radius:16px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:42px;overflow:hidden;scroll-snap-align:start}
   .d-photos img{width:100%;height:100%;object-fit:cover}
+  .d-photos .ph:only-child{flex-basis:100%}
   .d-meta{color:var(--muted);font-size:14px;margin-top:4px}
   .rows{margin:14px 0;border-top:1px solid var(--line)}
   .row{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:15px;align-items:flex-start}
@@ -204,7 +208,7 @@
   .info-box{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.55;color:var(--muted);margin-top:4px}
 
   /* ---------- 첫 화면: DOTORI 이야기 (흰 화면 대신) ---------- */
-  .intro{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .1s ease,visibility .1s;animation:introIn .1s ease both}
+  .intro{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .1s ease,visibility .1s;animation:introIn .1s ease backwards}
   @keyframes introIn{from{opacity:0}to{opacity:1}}
   .intro.hide{opacity:0;visibility:hidden}
   .intro .mark{width:72px;height:72px;margin-bottom:10px}
@@ -213,6 +217,18 @@
   .intro .mean{margin:0;max-width:300px;font-size:14.5px;line-height:1.7;color:#7A7168}
   .intro .since{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));font-size:11px;letter-spacing:.3em;color:#9A9188}
   @media (prefers-reduced-motion:reduce){.intro{transition:none;animation:none}}
+  /* 소개 화면 다음 0.3초: 화면 틀(스켈레톤) → 지도 */
+  .boot{position:fixed;inset:0;z-index:90;background:var(--bg);transition:opacity .1s ease,visibility .1s;pointer-events:none}
+  .boot.hide{opacity:0;visibility:hidden}
+  .boot .b-map{position:absolute;inset:0;border-radius:0;animation-duration:.9s}
+  .boot .b-top{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 10px)}
+  .boot .b-search{height:50px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line)}
+  .boot .b-seg{margin-top:10px;width:190px;height:46px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+  .boot .b-sheet{position:absolute;left:0;right:0;bottom:0;height:calc(42dvh + 84px + env(safe-area-inset-bottom));background:var(--surface);border-radius:22px 22px 0 0;padding:20px 18px}
+  .boot .b-sheet .sk{margin-bottom:12px}
+  .boot .b-actions{position:absolute;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .boot .b-actions div{height:64px;border-radius:16px;border:1.5px solid var(--line);background:var(--bg)}
+  @media (prefers-reduced-motion:reduce){.boot{transition:none}}
 
   /* ---------- 쿠키 배너 / 토스트 / 푸터 ---------- */
   .cookie{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;max-width:520px;margin:0 auto;background:var(--text);color:#fff;border-radius:18px;padding:16px;box-shadow:var(--shadow);display:none}
@@ -221,8 +237,8 @@
   .cookie a{color:#F1D9B8}
   .cookie .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .cookie button{border:1px solid #fff;background:transparent;color:#fff;border-radius:12px;padding:11px;font-weight:800;font-size:14px}
-  .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 16px);transform:translate(-50%,-140%);transition:transform .25s;z-index:70;background:var(--text);color:#fff;padding:11px 16px;border-radius:999px;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
-  .toast.show{transform:translate(-50%,0)}
+  .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 16px);transform:translate(-50%,-140%);visibility:hidden;opacity:0;transition:transform .25s,opacity .2s,visibility 0s .25s;z-index:70;background:var(--text);color:#fff;padding:11px 16px;border-radius:999px;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
+  .toast.show{transform:translate(-50%,0);visibility:visible;opacity:1;transition:transform .25s,opacity .2s,visibility 0s}
   .foot{padding:18px 0 6px;font-size:12px;color:var(--muted);text-align:center;line-height:1.8}
   .foot a,.foot button{color:var(--muted);background:none;border:0;padding:0;font-size:12px;text-decoration:underline}
 </style>
@@ -236,6 +252,12 @@
   <p class="mean">다람쥐는 가을마다 가장 좋은 도토리만 골라<br>자기만 아는 자리에 숨겨둡니다.<br>그리고 배고픈 날, 그곳을 다시 찾아가죠.</p>
   <p class="mean" style="margin-top:14px">DOTORI는 주인장과 찐친이<br>직접 맛보고 몰래 묻어둔 맛집 지도예요.</p>
   <span class="since">SINCE 2026</span>
+</div>
+<div class="boot" id="boot" aria-hidden="true">
+  <div class="sk b-map"></div>
+  <div class="b-top"><div class="b-search"></div><div class="b-seg"></div></div>
+  <div class="b-sheet"><div class="sk sk-line" style="width:45%"></div><div class="sk sk-line s"></div><div class="sk sk-line" style="width:65%;margin-top:22px"></div><div class="sk sk-line s"></div></div>
+  <div class="b-actions"><div></div><div></div><div></div></div>
 </div>
 <div id="app">
   <!-- 지도 (스켈레톤: 배경이 먼저 뜸) -->
@@ -270,8 +292,8 @@
       <div class="sheet-title"><h2 id="listTitle"><span class="sk sk-line" style="display:inline-block;width:160px;height:20px"></span></h2></div>
       <div class="range" id="range" hidden role="group" aria-label="거리 범위">
         <button type="button" data-r="0.5">500m</button>
-        <button type="button" data-r="1" aria-pressed="true">1km</button>
-        <button type="button" data-r="3">3km</button>
+        <button type="button" data-r="1">1km</button>
+        <button type="button" data-r="3" aria-pressed="true">3km</button>
         <button type="button" data-r="5">5km</button>
         <button type="button" data-r="0">전체</button>
       </div>
@@ -418,7 +440,7 @@ function clean(p){
    ========================================================= */
 const state = {
   places: [], settings: {}, cat: 'all', kw: null, region: null, q: '',
-  me: null, near: false, radius: 1, selected: null, demo: false,
+  me: null, near: false, radius: 3, selected: null, demo: false,
 };
 
 /* =========================================================
@@ -437,16 +459,19 @@ async function loadData(){
     applyData(json);
     store.set('mj_cache', JSON.stringify({ places: json.places, settings: json.settings }));
   } catch(e){
+    bootDone('data');
     if (!state.places.length) $('#list').replaceChildren(h('div', { class:'empty', text:'맛집 목록을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.' }));
     else toast('최신 목록을 못 불러와서 저장된 목록을 보여줘요');
   }
 }
 function applyData(d, fromCache){
   state.places = (d.places || []).map(clean).filter(Boolean);
+  bootDone('data');
   state.settings = d.settings || {};
   const name = state.settings.site_name || CONFIG.SITE_NAME;
   document.title = name;
   buildSynonyms(); renderHints();
+  if (state.autoNear) autoFallback();
   renderChips(); render();
   if (!fromCache){
     const pid = new URLSearchParams(location.search).get('place');
@@ -575,10 +600,11 @@ function setQuery(v){
   $('#qClear').hidden = !state.q;
   $('#hints').classList.toggle('open', !state.q && document.activeElement === $('#q'));
   render();
+  if (state.q.trim()) sheetOpen();
 }
 function render(){
   const list = filtered();
-  const label = state.near ? (state.radius ? `내 주변 ${fmtDist(state.radius)}` : '내 주변')
+  const label = state.near ? (state.radius ? `내 주변 ${state.radius < 1 ? state.radius * 1000 + 'm' : state.radius + 'km'}` : '내 주변')
               : state.region ? (state.region.dong || state.region.area) : '전체';
   const catTxt = state.cat === 'all' ? '맛집' : (state.kw ? state.kw + ' ' : '') + state.cat;
   if (state.q.trim()) $('#listTitle').replaceChildren(`'${state.q.trim()}' ${state.similar ? '비슷한 곳' : '검색 결과'} `, h('b', { text: list.length + '곳' }));
@@ -600,13 +626,12 @@ function render(){
   MapLayer.setMarkers(list);
 }
 function photosEl(p, cls){
+  /* 사진이 없으면 사진 칸 자체를 안 그림 (이름·분류·한줄평만) */
   const arr = splitList(p.photos).map(photoSrc).filter(Boolean).slice(0, cls === 'photos' ? 3 : 6);
+  if (!arr.length) return null;
   const wrap = h('div', { class: cls });
-  const n = cls === 'photos' ? 3 : Math.max(arr.length, 1);
-  for (let i = 0; i < n; i++){
-    const src = arr[i];
-    wrap.append(h('div', { class:'ph' }, src ? h('img', { src, alt:`${p.name} 사진 ${i+1}`, loading:'lazy', referrerpolicy:'no-referrer' }) : h('span', { 'aria-hidden':'true', text: emoji(p) })));
-  }
+  if (cls === 'photos') wrap.style.setProperty('--n', String(arr.length));
+  arr.forEach((src, i) => wrap.append(h('div', { class:'ph' }, h('img', { src, alt:`${p.name} 사진 ${i+1}`, loading:'lazy', referrerpolicy:'no-referrer' }))));
   return wrap;
 }
 const visitLabel = p => p.by === '찐친' ? '주인장 찐친이 가봄' : '주인장이 직접 가봄';
@@ -703,7 +728,7 @@ const MapLayer = {
     for (const it of this.items) this.remove(it);
     this.items = list.map(p => this.add(p.lat, p.lng, pinEl(p, state.selected === p.id)));
     if (this.kind === 'preview') this.drawMe();
-    else if (list.length && !state.selected) this.fit(list);
+    else if (list.length && !state.selected) this.fit(state.near && !state.radius ? list.slice(0, 5) : list);
   },
   fit(list){
     if (this.kind === 'kakao'){ const b = new kakao.maps.LatLngBounds(); list.forEach(p => b.extend(new kakao.maps.LatLng(p.lat, p.lng))); if (state.me) b.extend(new kakao.maps.LatLng(state.me.lat, state.me.lng)); this.map.setBounds(b, 140, 40, 320, 40); }
@@ -773,17 +798,33 @@ async function share(p){
 /* =========================================================
    ① 내 주변
    ========================================================= */
-function nearMe(){
-  if (!navigator.geolocation){ toast('이 브라우저는 위치를 지원하지 않아요'); return; }
-  toast('현재 위치를 찾는 중…');
+/* 3km 안에 한 곳도 없으면 → 가까운 순 전체 */
+function autoFallback(){
+  if (!state.autoNear) return;
+  state.autoNear = false;
+  if (state.near && state.radius === 3 && !filtered().length){ setRadius(0); toast('3km 안엔 아직 맛집이 없어요 · 가까운 순으로 보여줘요'); }
+}
+function setRadius(r){
+  state.radius = r;
+  $$('#range button').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.r) === r)));
+}
+/* auto = 처음 들어올 때 자동 실행 (실패해도 조용히 전체 지도로 시작) */
+function nearMe(auto){
+  auto = auto === true;
+  if (!navigator.geolocation){ if (!auto) toast('이 브라우저는 위치를 지원하지 않아요'); return; }
+  if (!auto) toast('현재 위치를 찾는 중…');
   navigator.geolocation.getCurrentPosition(pos => {
     /* 위치는 이 기기 안에서 거리 계산에만 쓰고 서버로 보내지 않음 */
+    if (auto && (state.near || state.region || state.q || state.selected)) return;   // 그 사이 직접 다른 걸 골랐으면 건드리지 않음
     state.me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
     state.near = true; state.region = null;
-    MapLayer.drawMe(); render();
-    MapLayer.focus(state.me);
+    setRadius(3);
+    state.autoNear = auto;
+    if (state.places.length) autoFallback();
+    MapLayer.drawMe(); render(); sheetOpen();
+    if (!filtered().length) MapLayer.focus(state.me);
   }, err => {
-    toast(err.code === 1 ? '위치 권한을 허용하면 주변 맛집을 볼 수 있어요' : '위치를 찾지 못했어요');
+    if (!auto) toast(err.code === 1 ? '위치 권한을 허용하면 주변 맛집을 볼 수 있어요' : '위치를 찾지 못했어요');
   }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
 }
 
@@ -803,7 +844,7 @@ function openRegion(){
   areas.forEach((a, i) => {
     const total = Object.values(groups[a]).reduce((s, n) => s + n, 0);
     const pane = h('div', { class:'dongs', id:'dg' + i });
-    const pick = (dong) => { state.region = { area:a, dong }; state.near = false; closeOverlay($('#ovRegion')); render(); };
+    const pick = (dong) => { state.region = { area:a, dong }; state.near = false; closeOverlay($('#ovRegion')); render(); sheetOpen(); };
     pane.append(h('button', { type:'button', text:`${a} 전체 (${total})`, onclick(){ pick(null); } }));
     Object.entries(groups[a]).sort((x, y) => y[1] - x[1]).forEach(([d, n]) => pane.append(h('button', { type:'button', text:`${d} (${n})`, onclick(){ pick(d); } })));
     const btn = h('button', { type:'button', 'aria-expanded':'false', 'aria-controls':'dg' + i, text:a,
@@ -889,8 +930,7 @@ $$('.seg button').forEach(b => b.addEventListener('click', () => {
   renderChips(); render();
 }));
 $$('#range button').forEach(b => b.addEventListener('click', () => {
-  state.radius = Number(b.dataset.r);
-  $$('#range button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  setRadius(Number(b.dataset.r));
   render();
 }));
 $('#q').addEventListener('input', e => { clearTimeout(qTimer); const v = e.target.value; qTimer = setTimeout(() => setQuery(v), 150); });
@@ -899,12 +939,66 @@ $('#q').addEventListener('blur', () => $('#hints').classList.remove('open'));
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); setQuery(e.target.value); e.target.blur(); } });
 $('#qClear').addEventListener('click', () => { $('#q').value = ''; setQuery(''); $('#q').focus(); });
 $('#regionPill').addEventListener('click', () => { state.region = null; state.near = false; render(); });
-$('#handle').addEventListener('click', () => {
-  const full = $('#sheet').classList.toggle('full');
-  $('#handle').setAttribute('aria-expanded', String(full));
-  $('#handle').setAttribute('aria-label', full ? '목록 작게 보기' : '목록 크게 보기');
-});
-$('#btnNear').addEventListener('click', nearMe);
+/* 목록 시트: 접힘(mini) · 기본(base) · 크게(full). 손잡이·제목 줄을 끌어서 바꿈, 손잡이를 누르면 접힘↔기본 */
+const SHEET = ['mini', 'base', 'full'];
+let sheetState = 'base', suppressClick = false;
+function sheetTo(s){
+  sheetState = s;
+  const el = $('#sheet');
+  el.classList.toggle('mini', s === 'mini'); el.classList.toggle('full', s === 'full');
+  const hd = $('#handle');
+  hd.setAttribute('aria-expanded', String(s !== 'mini'));
+  hd.setAttribute('aria-label', s === 'mini' ? '목록 펼치기' : s === 'base' ? '목록 접기 (위로 끌면 크게 보기)' : '목록 작게 보기');
+}
+function sheetOpen(){ if (sheetState === 'mini') sheetTo('base'); }
+function sheetHeights(){
+  const el = $('#sheet'), keep = sheetState, out = {};
+  el.classList.add('dragging');
+  for (const s of SHEET){ el.classList.toggle('mini', s === 'mini'); el.classList.toggle('full', s === 'full'); out[s] = el.offsetHeight; }
+  el.classList.toggle('mini', keep === 'mini'); el.classList.toggle('full', keep === 'full');
+  el.offsetHeight; el.classList.remove('dragging');
+  return out;
+}
+(function(){
+  const el = $('#sheet'), head = el.querySelector('.sheet-head');
+  let y0 = 0, h0 = 0, hs = null, moved = false, pid = null, onHandle = false;
+  const toggle = () => sheetTo(sheetState === 'mini' ? 'base' : sheetState === 'base' ? 'mini' : 'base');
+  head.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    pid = e.pointerId; y0 = e.clientY; h0 = el.offsetHeight; moved = false; hs = null;
+    onHandle = !!e.target.closest('#handle');
+    try { head.setPointerCapture(pid); } catch(_){}
+  });
+  head.addEventListener('pointermove', e => {
+    if (e.pointerId !== pid) return;
+    const dy = e.clientY - y0;
+    if (!moved && Math.abs(dy) < 8) return;
+    if (!moved){ moved = true; hs = sheetHeights(); el.classList.add('dragging'); }
+    el.style.height = Math.max(hs.mini - 20, Math.min(hs.full + 10, h0 - dy)) + 'px';
+  });
+  const end = e => {
+    if (e.pointerId !== pid) return;
+    pid = null;
+    suppressClick = true; setTimeout(() => { suppressClick = false; }, 60);
+    if (!moved){ if (onHandle && e.type === 'pointerup') toggle(); return; }
+    const cur = el.offsetHeight, dy = e.clientY - y0;
+    let target = SHEET.reduce((a, b) => Math.abs(hs[b] - cur) < Math.abs(hs[a] - cur) ? b : a);
+    const i = SHEET.indexOf(sheetState);
+    if (target === sheetState && Math.abs(dy) > 40) target = SHEET[Math.max(0, Math.min(2, i + (dy > 0 ? -1 : 1)))];
+    el.classList.remove('dragging'); el.offsetHeight;
+    el.style.height = ''; sheetTo(target);
+  };
+  head.addEventListener('pointerup', end);
+  head.addEventListener('pointercancel', end);
+  $('#handle').addEventListener('click', () => { if (!suppressClick) toggle(); });   // 키보드(Enter/Space)용
+  $('#handle').addEventListener('keydown', e => {
+    const i = SHEET.indexOf(sheetState);
+    if (e.key === 'ArrowUp'){ e.preventDefault(); sheetTo(SHEET[Math.min(2, i + 1)]); }
+    if (e.key === 'ArrowDown'){ e.preventDefault(); sheetTo(SHEET[Math.max(0, i - 1)]); }
+  });
+})();
+sheetTo('base');
+$('#btnNear').addEventListener('click', () => { nearMe(); sheetOpen(); });
 $('#btnRegion').addEventListener('click', openRegion);
 $('#btnReport').addEventListener('click', openReport);
 $('#reportForm').addEventListener('submit', submitReport);
@@ -919,18 +1013,30 @@ document.addEventListener('keydown', e => {
   const ov = $$('.overlay.open').pop(); if (ov) closeOverlay(ov);
 });
 
-/* 첫 화면: 0.1초 스르륵 나타남 → 0.7초 보임 → 0.1초 스르륵 사라짐 (총 0.9초). 그동안 뒤에서 지도·데이터가 같이 로딩됨. 누르면 바로 닫힘 */
+/* 첫 화면 (총 1.5초): 소개 0.1초 스르륵 → 1.0초 보임 → 0.1초 스르륵 사라지며 화면 틀(스켈레톤) → 0.2초 → 0.1초 스르륵 지도
+   그동안 뒤에서 지도·데이터가 같이 로딩됨. 소개는 누르면 바로 넘어감. 데이터가 아직이면 스켈레톤이 데이터 올 때까지 남음 */
+const boot = { data: false, introGone: false, timer: 0 };
+function bootDone(what){
+  boot[what] = true;
+  if (!boot.data || !boot.introGone) return;
+  const el = $('#boot'); if (!el || el.classList.contains('hide')) return;
+  el.classList.add('hide'); setTimeout(() => el.remove(), 150);
+}
 function hideIntro(){
   const el = $('#intro'); if (!el || el.classList.contains('hide')) return;
   el.classList.add('hide'); setTimeout(() => el.remove(), 150);
+  clearTimeout(boot.timer);
+  setTimeout(() => bootDone('introGone'), 300);   // 소개가 사라지는 0.1초 + 스켈레톤 0.2초
 }
 $('#intro').addEventListener('click', hideIntro);
-setTimeout(hideIntro, 800);
+boot.timer = setTimeout(hideIntro, 1100);
+setTimeout(() => bootDone('data'), 8000);          // 혹시 응답이 아주 늦어도 8초 뒤엔 화면 틀을 걷어냄 (목록 쪽 스켈레톤은 그대로)
 
 /* 시작: 화면 틀(스켈레톤)이 먼저 보이고 → 데이터 → 지도 순서 */
 MapLayer.init();
 loadData();
 initConsent();
+nearMe(true);   // 처음 들어오면 내 주변 3km (허용 안 하면 전체 지도)
 </script>
 </body>
 </html>
