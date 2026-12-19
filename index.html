@@ -1008,6 +1008,13 @@ function sheetHeights(){
   });
 })();
 sheetTo('base');
+/* 지도를 직접 누르거나 끌거나 확대·축소하면 목록 시트가 접힘 (핀을 누를 땐 그대로, 사이트가 스스로 지도를 옮길 땐 반응 안 함) */
+function mapTouched(e){
+  if (e.target.closest && e.target.closest('.pin')) return;
+  if (sheetState !== 'mini') sheetTo('mini');
+}
+['pointerdown', 'touchstart'].forEach(t => $('#map').addEventListener(t, mapTouched, { capture: true, passive: true }));
+$('#map').addEventListener('wheel', mapTouched, { capture: true, passive: true });
 $('#app').addEventListener('scroll', e => { e.target.scrollTop = 0; e.target.scrollLeft = 0; });   // 화면 틀이 밀리지 않게
 $('#btnNear').addEventListener('click', () => {
   if (state.near){ state.near = false; render(); return; }   // 한 번 더 누르면 꺼짐
