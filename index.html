@@ -100,6 +100,35 @@
   .photos{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:4px;margin-top:10px;border-radius:14px;overflow:hidden}
   .photos .ph{aspect-ratio:1/1;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden}
   .photos img{width:100%;height:100%;object-fit:cover;display:block}
+  /* ⑩ 사진은 흐림에서 선명하게 */
+  img.blurin{filter:blur(14px);transform:scale(1.06);opacity:.7;transition:filter .45s ease,transform .45s ease,opacity .45s ease}
+  img.blurin.loaded{filter:none;transform:none;opacity:1}
+  /* ④ 틀렸을 땐 살짝 흔들어서 */
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+  .shake{animation:shake .36s ease}
+  /* ⑧ 기다릴 땐 버튼 안에서만 돌아요 */
+  .spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .7s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  /* ⑤ 숫자는 굴러가며 바뀜 */
+  #listTitle b{display:inline-block;transition:transform .2s ease}
+  #listTitle b.roll{transform:translateY(-3px)}
+  /* 시트 윗변 출렁임 (첫 등장 · 탭 바꿀 때) */
+  @keyframes wobble{0%{border-radius:22px 22px 0 0}30%{border-radius:60% 40% 0 0 / 34px 18px 0 0}60%{border-radius:40% 60% 0 0 / 16px 30px 0 0}100%{border-radius:22px 22px 0 0}}
+  @keyframes sheetIn{from{transform:translateY(70px)}70%{transform:translateY(-6px)}to{transform:none}}
+  .sheet.enter{animation:sheetIn .42s cubic-bezier(.2,.8,.2,1) both,wobble .5s ease}
+  .sheet.wobble{animation:wobble .45s ease}
+  @keyframes popUp{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+  .actions.enter button{animation:popUp .3s cubic-bezier(.2,.8,.2,1) both}
+  .actions.enter button:nth-child(2){animation-delay:.06s}
+  .actions.enter button:nth-child(3){animation-delay:.12s}
+  /* ⑦ 끝까지 당기면 늘어났다 돌아옴 */
+  .list.spring{transition:transform .35s cubic-bezier(.2,.9,.3,1.3)}
+  @media (prefers-reduced-motion:reduce){
+    .overlay,.overlay .modal,img.blurin,#listTitle b,.list.spring{transition:none}
+    img.blurin{filter:none;transform:none;opacity:1}
+    .shake,.sheet.enter,.sheet.wobble,.actions.enter button{animation:none}
+  }
   .quote{margin:10px 0 0;font-size:14.5px;line-height:1.55;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .empty{padding:40px 10px;text-align:center;color:var(--muted);line-height:1.6}
   .ad-slot{margin:14px 0;border:1px dashed var(--line);border-radius:14px;padding:14px;text-align:center;color:var(--muted);font-size:12px}
@@ -173,8 +202,11 @@
   }
 
   /* ---------- 모달 (상세 / 지역 / 제보) ---------- */
-  .overlay{position:fixed;inset:0;z-index:50;background:rgba(46,42,37,.45);display:none;align-items:flex-end;justify-content:center}
-  .overlay.open{display:flex}
+  /* ③ 창이 뜨면 뒤가 스르륵 어두워짐 */
+  .overlay{position:fixed;inset:0;z-index:50;background:rgba(46,42,37,.45);display:flex;align-items:flex-end;justify-content:center;opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s linear .22s}
+  .overlay.open{opacity:1;visibility:visible;transition:opacity .22s ease,visibility 0s}
+  .overlay .modal{transform:translateY(28px);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  .overlay.open .modal{transform:none}
   .modal{width:100%;max-width:560px;max-height:90vh;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border-radius:24px 24px 0 0;padding:8px 20px calc(24px + env(safe-area-inset-bottom))}
   @media (min-width:700px){.overlay{align-items:center}.modal{border-radius:24px;max-height:86vh}}
   .modal-head{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-8px;background:var(--surface);padding:12px 0 10px;z-index:2}
@@ -241,6 +273,16 @@
   .boot .b-actions{position:absolute;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .boot .b-actions div{height:64px;border-radius:16px;border:1.5px solid var(--line);background:var(--bg)}
   @media (prefers-reduced-motion:reduce){.boot{transition:none}}
+  /* 첫 화면 → 지도: 도토리 물결 커튼 */
+  .waves{position:fixed;inset:0;z-index:95;pointer-events:none;overflow:hidden}
+  .waves svg{position:absolute;left:0;top:0;width:100%;height:115%;transform:translateY(-102%)}
+  .waves.in svg{animation:wIn .26s cubic-bezier(.3,.7,.2,1) both}
+  .waves.in .w2{animation-delay:.03s}.waves.in .w3{animation-delay:.06s}
+  .waves.out svg{animation:wOut .22s cubic-bezier(.5,0,.8,.4) both}
+  .waves.out .w2{animation-delay:.03s}.waves.out .w1{animation-delay:.06s}
+  @keyframes wIn{from{transform:translateY(-102%)}to{transform:translateY(0)}}
+  @keyframes wOut{from{transform:translateY(0)}to{transform:translateY(-102%)}}
+  .fly{position:fixed;z-index:110;pointer-events:none;will-change:transform}
 
   /* ---------- 쿠키 배너 / 토스트 / 푸터 ---------- */
   .cookie{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;max-width:520px;margin:0 auto;background:var(--text);color:#fff;border-radius:18px;padding:16px;box-shadow:var(--shadow);display:none}
@@ -264,6 +306,11 @@
   <p class="mean">다람쥐는 가을마다 가장 좋은 도토리만 골라<br>자기만 아는 자리에 숨겨둡니다.<br>그리고 배고픈 날, 그곳을 다시 찾아가죠.</p>
   <p class="mean" style="margin-top:14px">DOTORI는 주인장과 찐친이<br>직접 맛보고 몰래 묻어둔 맛집 지도예요.</p>
   <span class="since">SINCE 2026</span>
+</div>
+<div class="waves" id="waves" aria-hidden="true">
+  <svg class="w1" viewBox="0 0 400 800" preserveAspectRatio="none"><path d="M0 0H400V712C330 760 260 676 180 722C120 756 60 735 0 704Z" fill="#E9D9C2"/></svg>
+  <svg class="w2" viewBox="0 0 400 800" preserveAspectRatio="none"><path d="M0 0H400V690C320 740 250 650 170 700C100 744 50 712 0 684Z" fill="#C9A47A"/></svg>
+  <svg class="w3" viewBox="0 0 400 800" preserveAspectRatio="none"><path d="M0 0H400V668C340 712 270 632 190 676C120 716 60 690 0 660Z" fill="#7A5A3A"/></svg>
 </div>
 <div class="boot" id="boot" aria-hidden="true">
   <div class="sk b-map"></div>
@@ -624,8 +671,10 @@ function render(){
               : state.near ? (state.radius ? `내 주변 ${rLabel(state.radius)}` : '내 주변')
               : state.region ? (state.region.dong || state.region.area) : '전체';
   const catTxt = state.cat === 'all' ? '맛집' : (state.kw ? state.kw + ' ' : '') + state.cat;
-  if (state.q.trim()) $('#listTitle').replaceChildren(`'${state.q.trim()}' ${state.similar ? '비슷한 곳' : '검색 결과'} `, h('b', { text: list.length + '곳' }));
-  else $('#listTitle').replaceChildren(`${label} ${catTxt} `, h('b', { text: list.length + '곳' }));
+  const cnt = h('b', { text: list.length + '곳' });
+  if (state.q.trim()) $('#listTitle').replaceChildren(`'${state.q.trim()}' ${state.similar ? '비슷한 곳' : '검색 결과'} `, cnt);
+  else $('#listTitle').replaceChildren(`${label} ${catTxt} `, cnt);
+  rollCount(cnt, list.length);
   syncSlider();
   const on = !!(state.region || state.near || state.bounds);
   $('#regionPill').hidden = !on;
@@ -643,19 +692,60 @@ function render(){
   box.append(footer());
   MapLayer.setMarkers(list);
 }
+/* ⑤ 숫자는 툭 바뀌지 않고 굴러가며 바뀜 */
+let lastCount = null;
+function rollCount(el, to){
+  const from = lastCount; lastCount = to;
+  if (from == null || from === to || REDUCE.matches) return;
+  const t0 = performance.now(), dur = Math.min(450, 180 + Math.abs(to - from) * 12);
+  el.classList.add('roll');
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(from + (to - from) * e) + '곳';
+    if (k < 1) requestAnimationFrame(step); else el.classList.remove('roll');
+  };
+  requestAnimationFrame(step);
+}
+/* ⑦ 목록 끝에서 더 당기면 늘어났다 돌아옴 (아이폰은 자체 출렁임이 있어서 그 외 기기만) */
+(function(){
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const list = $('#list'); if (IOS || !list) return;
+  let y0 = null, edge = 0, pull = 0;
+  list.addEventListener('touchstart', e => {
+    if (REDUCE.matches || e.touches.length !== 1) return;
+    y0 = e.touches[0].clientY; pull = 0; list.classList.remove('spring');
+    const atTop = list.scrollTop <= 0, atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
+    edge = atTop && atEnd ? 2 : atTop ? 1 : atEnd ? -1 : 0;
+  }, { passive:true });
+  list.addEventListener('touchmove', e => {
+    if (y0 == null || !edge) return;
+    const dy = e.touches[0].clientY - y0;
+    if ((edge === 1 && dy <= 0) || (edge === -1 && dy >= 0)) { if (pull){ pull = 0; list.style.transform = ''; } return; }
+    pull = Math.sign(dy) * Math.min(70, Math.abs(dy) * .35);
+    list.style.transform = `translateY(${pull}px)`;
+  }, { passive:true });
+  const end = () => { if (!pull) { y0 = null; return; } list.classList.add('spring'); list.style.transform = ''; pull = 0; y0 = null; };
+  list.addEventListener('touchend', end); list.addEventListener('touchcancel', end);
+})();
+function wobbleSheet(){ if (REDUCE.matches) return; const s = $('#sheet'); s.classList.remove('wobble'); void s.offsetWidth; s.classList.add('wobble'); s.addEventListener('animationend', () => s.classList.remove('wobble'), { once:true }); }
 function photosEl(p, cls){
   /* 사진이 없으면 사진 칸 자체를 안 그림 (이름·분류·한줄평만) */
   const arr = splitList(p.photos).map(photoSrc).filter(Boolean).slice(0, cls === 'photos' ? 3 : 6);
   if (!arr.length) return null;
   const wrap = h('div', { class: cls });
   if (cls === 'photos') wrap.style.setProperty('--n', String(arr.length));
-  arr.forEach((src, i) => wrap.append(h('div', { class:'ph' }, h('img', { src, alt:`${p.name} 사진 ${i+1}`, loading:'lazy', referrerpolicy:'no-referrer' }))));
+  arr.forEach((src, i) => {
+    const img = h('img', { src, alt:`${p.name} 사진 ${i+1}`, loading:'lazy', referrerpolicy:'no-referrer', class:'blurin' });
+    const done = () => img.classList.add('loaded');
+    if (img.complete && img.naturalWidth) requestAnimationFrame(done); else { img.addEventListener('load', done); img.addEventListener('error', done); }
+    wrap.append(h('div', { class:'ph' }, img));
+  });
   return wrap;
 }
 const visitLabel = p => p.by === '찐친' ? '주인장 찐친이 가봄' : '주인장이 직접 가봄';
 const reviewLabel = p => p.by === '찐친' ? '찐친 한줄평' : '주인장 한줄평';
 function card(p, i){
-  return h('button', { type:'button', class:'card', onclick(){ openDetail(p.id); } },
+  return h('button', { type:'button', class:'card', onclick(e){ openDetail(p.id, e.currentTarget); } },
     h('div', { class:'card-top' },
       h('h3', {}, h('span', { class:'num', text:(i+1)+'.' }), p.name),
       p._d != null ? h('span', { class:'dist', text: fmtDist(p._d) }) : (p.dong ? h('span', { class:'dist', text:p.dong }) : null)),
@@ -697,7 +787,7 @@ function acornSVG(food){
 function pinEl(p, active){
   const b = h('button', { type:'button', class:'pin' + (p.category === '음식점' ? ' food' : '') + (active ? ' active' : ''), 'aria-label': p.name + ' (' + p.category + ')' });
   b.innerHTML = acornSVG(p.category === '음식점');   /* 고정된 그림만 넣음 (가게 글자는 aria-label로만) */
-  b.addEventListener('click', e => { e.stopPropagation(); openDetail(p.id); });
+  b.addEventListener('click', e => { e.stopPropagation(); openDetail(p.id, b); });
   return b;
 }
 const MapLayer = {
@@ -785,8 +875,10 @@ function closeOverlay(ov){
   if (ov.id === 'ovDetail'){ state.selected = null; history.replaceState(null, '', location.pathname); MapLayer.setMarkers(MapLayer.list); }
   if (lastFocus) lastFocus.focus();
 }
-function openDetail(id){
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
+function openDetail(id, src){
   const p = state.places.find(x => x.id === id); if (!p) return;
+  const srcRect = src && src.getBoundingClientRect ? src.getBoundingClientRect() : null;
   state.selected = id;
   history.replaceState(null, '', '?place=' + encodeURIComponent(id));
   const blog = safeUrl(p.blog);
@@ -796,7 +888,7 @@ function openDetail(id){
   const body = $('#detailBody');
   body.replaceChildren(
     h('div', { class:'modal-head' }, h('h2', { id:'dName', text:p.name }), h('button', { type:'button', class:'x', 'aria-label':'닫기', 'data-close':'', text:'✕' })),
-    photosEl(p, 'd-photos'),
+    ...[photosEl(p, 'd-photos')].filter(Boolean),   // 사진이 없으면 아무것도 안 넣음
     h('div', { class:'tags' },
       h('span', { class:'tag cat' + (p.category === '음식점' ? ' food' : ''), text:p.category }),
       splitList(p.keywords).map(k => h('span', { class:'tag', text:k }))),
@@ -814,7 +906,22 @@ function openDetail(id){
       h('a', { class:'btn kakao', href:kakaoUrl, target:'_blank', rel:'noopener', text:'카카오맵으로 열기' }),
       h('button', { type:'button', class:'btn wide', text:'🔗 이 가게 공유하기', onclick(){ share(p); } })));
   MapLayer.setMarkers(MapLayer.list); MapLayer.focus(p);
-  if (!$('#ovDetail').classList.contains('open')) openOverlay('ovDetail');
+  if (!$('#ovDetail').classList.contains('open')){
+    openOverlay('ovDetail');
+    if (srcRect && !REDUCE.matches) expandFrom($('#detailBody'), srcRect);
+  }
+}
+/* ② 누른 자리(카드·핀)에서 상세 창이 그대로 펼쳐짐 */
+function expandFrom(el, r){
+  el.style.transition = 'none'; el.style.transform = 'none';
+  const t = el.getBoundingClientRect();
+  if (!t.width || !t.height) { el.style.transition = el.style.transform = ''; return; }
+  const sx = Math.max(.08, r.width / t.width), sy = Math.max(.05, r.height / t.height);
+  const dx = (r.left + r.width / 2) - (t.left + t.width / 2), dy = (r.top + r.height / 2) - (t.top + t.height / 2);
+  const a = el.animate([
+    { transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`, opacity:.5, borderRadius:'18px' },
+    { transform:'none', opacity:1 }], { duration:320, easing:'cubic-bezier(.2,.8,.2,1)' });
+  a.onfinish = a.oncancel = () => { el.style.transition = el.style.transform = ''; };
 }
 async function copy(t){ try { await navigator.clipboard.writeText(t); toast('주소를 복사했어요'); } catch(e){ toast('복사하지 못했어요'); } }
 async function share(p){
@@ -856,6 +963,7 @@ function syncSlider(i){
 }
 function setStop(i){
   const r = RS[i];
+  wobbleSheet();
   state.bounds = null;
   if (!r){ if (state.near) setRadius(0); render(); return; }
   if (!state.me){ syncSlider(i); nearMe(false, r); return; }   // 위치가 아직 없으면 위치부터
@@ -930,6 +1038,7 @@ function fillKw(){
 function openReport(){
   fillKw(); formOpenedAt = Date.now(); openOverlay('ovReport');
 }
+function shake(el){ if (!el || REDUCE.matches) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); el.addEventListener('animationend', () => el.classList.remove('shake'), { once:true }); }
 async function submitReport(e){
   e.preventDefault();
   const f = e.target;
@@ -939,14 +1048,15 @@ async function submitReport(e){
     category: f.category.value, keyword: f.keyword.value, reason: f.reason.value.trim(),
     website: f.website.value, elapsed: Date.now() - formOpenedAt, device: deviceId(),
   };
-  if (data.name.length < 1 || data.name.length > 40){ toast('가게 이름을 1~40자로 적어주세요'); f.name.focus(); return; }
-  if (data.address.length < 2 || data.address.length > 100){ toast('주소나 위치를 적어주세요'); f.address.focus(); return; }
-  if (!$('#rAgree').checked){ toast('확인 항목에 체크해 주세요'); $('#rAgree').focus(); return; }
+  if (data.name.length < 1 || data.name.length > 40){ toast('가게 이름을 1~40자로 적어주세요'); shake(f.name); f.name.focus(); return; }
+  if (data.address.length < 2 || data.address.length > 100){ toast('주소나 위치를 적어주세요'); shake(f.address); f.address.focus(); return; }
+  if (!$('#rAgree').checked){ toast('확인 항목에 체크해 주세요'); shake($('#rAgree').closest('.agree')); $('#rAgree').focus(); return; }
   const last = Number(store.get('mj_last_report') || 0);
   const wait = 600000 - (Date.now() - last);
-  if (wait > 0){ toast(`제보는 10분에 한 번만 보낼 수 있어요 (${Math.ceil(wait / 60000)}분 뒤 가능)`); return; }
+  if (wait > 0){ toast(`제보는 10분에 한 번만 보낼 수 있어요 (${Math.ceil(wait / 60000)}분 뒤 가능)`); shake($('#rSubmit')); return; }
   if (!CONFIG.API_URL){ toast('미리보기 모드라 실제로 저장되지는 않아요'); closeOverlay($('#ovReport')); f.reset(); return; }
-  const btn = $('#rSubmit'); btn.disabled = true; btn.textContent = '보내는 중…';
+  const btn = $('#rSubmit'); btn.style.minHeight = btn.offsetHeight + 'px'; btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+  btn.replaceChildren(h('span', { class:'spin', 'aria-hidden':'true' }), h('span', { class:'sr', text:'보내는 중' }));
   try {
     /* text/plain 으로 보내 Apps Script 와 통신 (검사는 서버에서 다시 함) */
     const res = await fetch(CONFIG.API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(data) });
@@ -955,7 +1065,7 @@ async function submitReport(e){
     store.set('mj_last_report', String(Date.now()));
     toast('제보 고마워요! 확인 후 반영할게요'); f.reset(); closeOverlay($('#ovReport'));
   } catch(err){ toast(err.message && err.message.length < 40 ? err.message : '보내지 못했어요. 잠시 뒤 다시 시도해 주세요'); }
-  finally { btn.disabled = false; btn.textContent = '제보 보내기'; }
+  finally { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = '제보 보내기'; btn.style.minHeight = ''; }
 }
 
 /* =========================================================
@@ -986,7 +1096,7 @@ function loadAnalytics(){
 $$('.seg button').forEach(b => b.addEventListener('click', () => {
   state.cat = b.dataset.cat; state.kw = null;
   $$('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-  renderChips(); render();
+  renderChips(); render(); wobbleSheet();
 }));
 (function(){
   const el = $('#range'), track = $('#rsTrack');
@@ -1052,7 +1162,10 @@ function sheetHeights(){
     const dy = e.clientY - y0;
     if (!moved && Math.abs(dy) < 8) return;
     if (!moved){ moved = true; hs = sheetHeights(); el.classList.add('dragging'); }
-    el.style.height = Math.max(hs.mini - 20, Math.min(hs.full + 10, h0 - dy)) + 'px';
+    let hh = h0 - dy;   /* ⑦ 끝을 넘어 당기면 고무줄처럼 덜 따라옴 */
+    if (hh > hs.full) hh = hs.full + (hh - hs.full) * .3;
+    if (hh < hs.mini) hh = hs.mini - (hs.mini - hh) * .3;
+    el.style.height = hh + 'px';
   });
   const end = e => {
     if (e.pointerId !== pid) return;
@@ -1113,14 +1226,47 @@ function bootDone(what){
   const el = $('#boot'); if (!el || el.classList.contains('hide')) return;
   el.classList.add('hide'); setTimeout(() => el.remove(), 150);
 }
+/* 첫 화면 (총 1.5초): 소개 0.9초 → 물결이 위에서 쓸려 내려오며 도토리가 검색창으로 날아감 (0.3초)
+   → 물결이 말려 올라가며 지도가 드러나고 목록 시트가 출렁이며 올라옴 (0.3초). 누르면 바로 전환 시작 */
 function hideIntro(){
   const el = $('#intro'); if (!el || el.classList.contains('hide')) return;
-  el.classList.add('hide'); setTimeout(() => el.remove(), 150);
   clearTimeout(boot.timer);
-  setTimeout(() => bootDone('introGone'), 300);   // 소개가 사라지는 0.1초 + 스켈레톤 0.2초
+  const waves = $('#waves');
+  if (REDUCE.matches || !waves){
+    el.classList.add('hide'); setTimeout(() => el.remove(), 150);
+    if (waves) waves.remove();
+    setTimeout(() => bootDone('introGone'), 300);
+    return;
+  }
+  el.classList.add('hide-soon');
+  flyLogo(el.querySelector('.mark'), $('.search .logo-ic'));
+  waves.classList.add('in');
+  setTimeout(() => {                      // 물결이 화면을 덮은 순간
+    el.remove(); bootDone('introGone');
+    waves.classList.remove('in'); waves.classList.add('out');
+    const sh = $('#sheet'), ac = $('.actions');
+    sh.classList.add('enter'); ac.classList.add('enter');
+    sh.addEventListener('animationend', function f(ev){ if (ev.animationName === 'sheetIn'){ sh.classList.remove('enter'); sh.removeEventListener('animationend', f); } });
+    setTimeout(() => { ac.classList.remove('enter'); waves.remove(); }, 450);
+  }, 320);
+}
+/* ② 가운데 큰 도토리가 작아지며 검색창 도토리 자리로 쏙 */
+function flyLogo(from, to){
+  if (!from || !to) return;
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+  if (!a.width || !b.width) return;
+  const img = h('img', { src: from.getAttribute('src'), alt:'', class:'fly' });
+  Object.assign(img.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+  document.body.append(img); from.style.visibility = 'hidden';
+  const dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2), sc = b.width / a.width;
+  const an = img.animate([
+    { transform:'none' },
+    { transform:`translate(${dx * .55}px,${dy * .35}px) scale(${(1 + sc) / 2}) rotate(-12deg)`, offset:.55 },
+    { transform:`translate(${dx}px,${dy}px) scale(${sc})` }], { duration:560, easing:'cubic-bezier(.4,0,.2,1)', fill:'forwards' });
+  an.onfinish = () => setTimeout(() => img.remove(), 60);
 }
 $('#intro').addEventListener('click', hideIntro);
-boot.timer = setTimeout(hideIntro, 1100);
+boot.timer = setTimeout(hideIntro, 900);
 setTimeout(() => bootDone('data'), 8000);          // 혹시 응답이 아주 늦어도 8초 뒤엔 화면 틀을 걷어냄 (목록 쪽 스켈레톤은 그대로)
 
 /* 시작: 화면 틀(스켈레톤)이 먼저 보이고 → 데이터 → 지도 순서 */
