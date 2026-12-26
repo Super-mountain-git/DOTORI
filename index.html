@@ -46,6 +46,8 @@
   .search input::placeholder{color:var(--muted)}
   .search input::-webkit-search-cancel-button{display:none}
   .search .logo-ic{width:28px;height:28px;flex:none;margin-left:-4px}
+  .search .go{border:0;background:var(--brown);color:#fff;width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .search .go:active{transform:scale(.92)}
   .search .clear{border:0;background:var(--bg);width:34px;height:34px;border-radius:50%;font-size:14px;color:var(--muted);flex:none}
   .hints{display:none;margin-top:8px;gap:6px;flex-wrap:wrap}
   .hints.open{display:flex}
@@ -82,8 +84,10 @@
   .rs-end{font-size:13px;color:var(--muted);flex:none;font-weight:700}
   .rs-track{position:relative;flex:1;height:36px}
   .rs-track::before{content:"";position:absolute;left:6px;right:6px;top:50%;border-top:3px dotted #CDBFAA;transform:translateY(-50%)}
-  .rs-stop{position:absolute;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#BFAE95}
-  .rs-knob{position:absolute;top:2px;height:32px;min-width:64px;padding:0 12px;border-radius:999px;background:var(--brown);color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(70,50,30,.25);transition:left .18s ease;left:calc((100% - 64px) * var(--i, 4) / 4);pointer-events:none}
+  .rs-stop{position:absolute;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#BFAE95;transition:transform .15s ease,background .15s ease}
+  .rs.dragging .rs-stop.near{transform:scale(1.9);background:var(--brown)}
+  @media (prefers-reduced-motion:reduce){.rs-knob,.rs-stop{transition:none}}
+  .rs-knob{position:absolute;top:2px;height:32px;min-width:64px;padding:0 12px;border-radius:999px;background:var(--brown);color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(70,50,30,.25);transition:left .26s cubic-bezier(.34,1.56,.64,1);left:calc((100% - 64px) * var(--p, 4) / 4);pointer-events:none}   /* 손 떼면 가까운 눈금에 자석처럼 챡 (살짝 지나쳤다 돌아옴) */
   .rs.dragging .rs-knob{transition:none}
   .rs.map .rs-knob{background:var(--surface);color:var(--brown-dark);border:1.5px dashed var(--brown)}
   .list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 18px calc(96px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
@@ -328,8 +332,9 @@
       <form class="search" id="searchForm" role="search" onsubmit="return false">
         <img class="logo-ic" src="icon.svg" alt="" width="28" height="28">
         <label for="q" class="sr-only">맛집 검색</label>
-        <input type="search" id="q" placeholder="뷰 좋은 카페, 식당, 라떼 맛집 등 검색" maxlength="40" autocomplete="off" enterkeyhint="search">
+        <input type="search" id="q" placeholder="Search" maxlength="40" autocomplete="off" enterkeyhint="search">
         <button type="button" class="clear" id="qClear" aria-label="검색어 지우기" hidden>✕</button>
+        <button type="submit" class="go" id="qGo" aria-label="검색"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg></button>
       </form>
     </div>
     <div class="filters" id="filters">
@@ -526,6 +531,8 @@ async function loadData(){
 }
 function applyData(d, fromCache){
   state.places = (d.places || []).map(clean).filter(Boolean);
+  state.places.forEach(p => { p._src = p; });
+  cardCache.clear(); lastQ = null;
   bootDone('data');
   state.settings = d.settings || {};
   const name = state.settings.site_name || CONFIG.SITE_NAME;
@@ -631,15 +638,16 @@ function filtered(){
     (state.cat === 'all' || p.category === state.cat) &&
     (!state.kw || splitList(p.keywords).includes(state.kw)) &&
     (!state.region || (p.area === state.region.area && (!state.region.dong || p.dong === state.region.dong))));
-  const B = state.bounds;
+  const toks = tokenize(state.q);
+  /* 검색어가 있으면 거리(500m 등)·지도 범위와 상관없이 전체에서 찾고, 가까운 순으로 같이 정렬 */
+  const B = toks.length ? null : state.bounds;
   if (B) list = list.filter(p => p.lat >= B.s && p.lat <= B.n && p.lng >= B.w && p.lng <= B.e);   // 지도에 보이는 곳
   const from = state.me || (B ? { lat:(B.s + B.n) / 2, lng:(B.w + B.e) / 2 } : null);
   if (from){
     list = list.map(p => ({ ...p, _d: km(from, p) }));
-    if (!B && state.near && state.radius) list = list.filter(p => p._d <= state.radius);
+    if (!B && !toks.length && state.near && state.radius) list = list.filter(p => p._d <= state.radius);
   }
   state.similar = false;
-  const toks = tokenize(state.q);
   if (toks.length){
     const scored = list.map(p => ({ ...p, ...(() => { const r = scorePlace(p, toks); return { _s: r.score, _all: r.all }; })() })).filter(p => p._s > 0);
     const exact = scored.filter(p => p._all);
@@ -657,9 +665,12 @@ function renderHints(){
   $('#hints').replaceChildren(...hints.map(t => h('button', { type:'button', text:t, onmousedown(e){ e.preventDefault(); },
     onclick(){ $('#q').value = t; setQuery(t); $('#q').blur(); } })));
 }
-let qTimer = 0;
+let qTimer = 0, lastQ = null;
 function setQuery(v){
   state.q = String(v).slice(0, 40);
+  const key = tokenize(state.q).join(' ');
+  if (key === lastQ){ $('#qClear').hidden = !state.q; return; }   // 받침만 바뀐 중간 글자 등 결과가 같으면 다시 안 그림
+  lastQ = key;
   $('#qClear').hidden = !state.q;
   $('#hints').classList.toggle('open', !state.q && document.activeElement === $('#q'));
   render();
@@ -672,7 +683,7 @@ function render(){
               : state.region ? (state.region.dong || state.region.area) : '전체';
   const catTxt = state.cat === 'all' ? '맛집' : (state.kw ? state.kw + ' ' : '') + state.cat;
   const cnt = h('b', { text: list.length + '곳' });
-  if (state.q.trim()) $('#listTitle').replaceChildren(`'${state.q.trim()}' ${state.similar ? '비슷한 곳' : '검색 결과'} `, cnt);
+  if (state.q.trim()) $('#listTitle').replaceChildren(`'${state.q.trim()}' ${state.similar ? '비슷한 곳' : '전체 검색 결과'} `, cnt);
   else $('#listTitle').replaceChildren(`${label} ${catTxt} `, cnt);
   rollCount(cnt, list.length);
   syncSlider();
@@ -686,7 +697,7 @@ function render(){
     box.append(h('div', { class:'empty' }, state.q.trim() ? `'${state.q.trim()}'에 맞는 곳이 아직 없어요.` : '조건에 맞는 곳이 아직 없어요.', h('br'), '아는 곳이 있다면 맛집 제보로 알려주세요!'));
   }
   list.forEach((p, i) => {
-    box.append(card(p, i));
+    box.append(cardFor(p, i));
     if (i === 4 && state.settings.ad_enabled === 'Y') box.append(h('div', { class:'ad-slot', 'aria-label':'광고', text:'광고' }));
   });
   box.append(footer());
@@ -744,6 +755,18 @@ function photosEl(p, cls){
 }
 const visitLabel = p => p.by === '찐친' ? '주인장 찐친이 가봄' : '주인장이 직접 가봄';
 const reviewLabel = p => p.by === '찐친' ? '찐친 한줄평' : '주인장 한줄평';
+/* 카드는 한 번 만든 걸 다시 씀 → 글자 칠 때마다 사진을 새로 불러오지 않음 */
+const cardCache = new Map();
+function cardFor(p, i){
+  const hasD = p._d != null, key = p.id;
+  let c = cardCache.get(key);
+  if (!c || c._src !== p._src || c._hasD !== hasD){
+    c = card(p, i); c._src = p._src; c._hasD = hasD; cardCache.set(key, c);
+  }
+  c.querySelector('.num').textContent = (i + 1) + '.';
+  const d = c.querySelector('.dist'); if (d && hasD) d.textContent = fmtDist(p._d);
+  return c;
+}
 function card(p, i){
   return h('button', { type:'button', class:'card', onclick(e){ openDetail(p.id, e.currentTarget); } },
     h('div', { class:'card-top' },
@@ -820,6 +843,7 @@ const MapLayer = {
   },
   clear(){
     for (const it of this.items) this.remove(it);
+    if (this.pins) this.pins.clear();
     if (this.meItem) this.remove(this.meItem);
     this.items = []; this.meItem = null;
   },
@@ -839,10 +863,18 @@ const MapLayer = {
     return { x: 10 + 80 * (lng - minLn) / (maxLn - minLn), y: 28 + 22 * (maxLa - lat) / (maxLa - minLa) };
   },
   setMarkers(list){
+    const same = this.list.length === list.length && this.list.every((p, i) => p.id === list[i].id);
     this.list = list;
     if (!this.ready) return;
-    for (const it of this.items) this.remove(it);
-    this.items = list.map(p => this.add(p.lat, p.lng, pinEl(p, state.selected === p.id)));
+    /* 이미 찍힌 핀은 그대로 두고, 빠진 것만 지우고 새로 생긴 것만 찍음 */
+    this.pins = this.pins || new Map();
+    if (this.selWas !== state.selected || this.kind === 'preview'){ for (const it of this.pins.values()) this.remove(it); this.pins.clear(); }
+    this.selWas = state.selected;
+    const want = new Set(list.map(p => p.id));
+    for (const [id, it] of this.pins) if (!want.has(id)){ this.remove(it); this.pins.delete(id); }
+    list.forEach(p => { if (!this.pins.has(p.id)) this.pins.set(p.id, this.add(p.lat, p.lng, pinEl(p, state.selected === p.id))); });
+    this.items = [...this.pins.values()];
+    if (same && this.kind !== 'preview') return;
     if (this.kind === 'preview') this.drawMe();
     else if (list.length && !state.selected && !state.bounds) this.fit(state.near && !state.radius ? list.slice(0, 5) : list);
   },
@@ -957,6 +989,7 @@ function syncSlider(i){
   const map = !!state.bounds;
   el.classList.toggle('map', map);
   el.style.setProperty('--i', String(i));
+  if (!el.classList.contains('dragging')) el.style.setProperty('--p', String(i));
   $('#rsKnob').textContent = map ? '지도' : RS_LABEL[i];
   el.setAttribute('aria-valuenow', String(i));
   el.setAttribute('aria-valuetext', map ? '지도에 보이는 곳' : RS_LABEL[i]);
@@ -1100,16 +1133,33 @@ $$('.seg button').forEach(b => b.addEventListener('click', () => {
 }));
 (function(){
   const el = $('#range'), track = $('#rsTrack');
-  let pid = null, cur = 4;
-  const idxAt = x => { const r = track.getBoundingClientRect(), kw = 64; return Math.max(0, Math.min(4, Math.round((x - r.left - kw / 2) / ((r.width - kw) / 4)))); };
+  /* 끄는 동안은 손가락을 그대로 따라 부드럽게, 손 떼면 가장 가까운 눈금에 챡 */
+  let pid = null, cur = 4, x0 = 0, moved = false;
+  const stops = track.querySelectorAll('.rs-stop');
+  const posAt = x => { const r = track.getBoundingClientRect(), kw = 64; return Math.max(0, Math.min(4, (x - r.left - kw / 2) / ((r.width - kw) / 4))); };
+  const near = p => { const i = Math.round(p); stops.forEach((s, k) => s.classList.toggle('near', k === i)); return i; };
   el.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
-    pid = e.pointerId; e.preventDefault(); e.stopPropagation();
+    pid = e.pointerId; x0 = e.clientX; moved = false; cur = state.bounds ? 4 : sliderIndex(); e.preventDefault(); e.stopPropagation();
     try { el.setPointerCapture(pid); } catch(_){}
-    el.classList.add('dragging'); cur = idxAt(e.clientX); syncSlider(cur);
   });
-  el.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; const i = idxAt(e.clientX); if (i !== cur){ cur = i; syncSlider(i); } });
-  const end = e => { if (e.pointerId !== pid) return; pid = null; el.classList.remove('dragging'); if (e.type === 'pointerup') setStop(cur); else syncSlider(); };
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId !== pid) return;
+    if (!moved && Math.abs(e.clientX - x0) < 4) return;
+    if (!moved){ moved = true; el.classList.add('dragging'); }
+    const p = posAt(e.clientX); el.style.setProperty('--p', p.toFixed(3));
+    const i = near(p); if (i !== cur){ cur = i; $('#rsKnob').textContent = RS_LABEL[i]; }
+  });
+  const end = e => {
+    if (e.pointerId !== pid) return; pid = null;
+    const target = moved ? cur : Math.round(posAt(e.clientX));   // 톡 누르면 그 자리에서 가까운 눈금으로 미끄러져 감
+    el.classList.remove('dragging'); stops.forEach(s => s.classList.remove('near'));
+    if (e.type !== 'pointerup'){ syncSlider(); return; }
+    const before = state.bounds ? -1 : sliderIndex();
+    el.style.setProperty('--p', String(target));
+    if (target !== before && navigator.vibrate) { try { navigator.vibrate(8); } catch(_){} }
+    setStop(target);
+  };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
   el.addEventListener('keydown', e => {
     const i = state.bounds ? 4 : sliderIndex();
@@ -1123,6 +1173,7 @@ $('#q').addEventListener('input', e => { clearTimeout(qTimer); const v = e.targe
 $('#q').addEventListener('focus', () => $('#hints').classList.toggle('open', !state.q));
 $('#q').addEventListener('blur', () => $('#hints').classList.remove('open'));
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); setQuery(e.target.value); e.target.blur(); } });
+$('#searchForm').addEventListener('submit', e => { e.preventDefault(); clearTimeout(qTimer); setQuery($('#q').value); $('#q').blur(); });
 $('#qClear').addEventListener('click', () => { $('#q').value = ''; setQuery(''); $('#q').focus(); });
 $('#regionPill').addEventListener('click', () => { state.region = null; state.near = false; state.bounds = null; render(); });
 /* 목록 시트: 접힘(mini) · 기본(base) · 크게(full). 손잡이·제목 줄을 끌어서 바꿈, 손잡이를 누르면 접힘↔기본 */
