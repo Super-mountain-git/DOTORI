@@ -315,6 +315,7 @@
   .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 16px);transform:translate(-50%,-140%);visibility:hidden;opacity:0;transition:transform .25s,opacity .2s,visibility 0s .25s;z-index:70;background:var(--text);color:#fff;padding:11px 16px;border-radius:999px;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
   .toast.show{transform:translate(-50%,0);visibility:visible;opacity:1;transition:transform .25s,opacity .2s,visibility 0s}
   .foot{padding:18px 0 6px;font-size:12px;color:var(--muted);text-align:center;line-height:1.8}
+  .foot > div{word-break:keep-all;text-wrap:balance}   /* 줄이 넘어가도 낱말 중간에서 안 끊기고 줄 길이가 고르게 */
   .foot a,.foot button{color:var(--muted);background:none;border:0;padding:0;font-size:12px;text-decoration:underline}
   /* ---------- 애플식 둥글기·여백 ----------
      떠 있는 창은 화면 가장자리에서 사방 똑같이 --edge 만큼 떨어지고,
@@ -1039,12 +1040,13 @@ function card(p, i){
 }
 function footer(){
   return h('div', { class:'foot' },
-    h('div', { text:'주인장과 주인장 찐친이 직접 가본 곳만 올려요 · 광고가 들어간 곳은 "광고"로 표시해요' }),
+    h('div', { text:'주인장과 찐친이 직접 가본 곳만 올려요' }),
+    h('div', { text:'광고가 들어간 곳은 “광고”라고 표시해요' }),
     h('a', { href:'policy.html#privacy', text:'개인정보처리방침' }), ' · ',
     h('a', { href:'policy.html#terms', text:'이용약관' }), ' · ',
     h('a', { href:'policy.html#cookie', text:'쿠키정책' }), ' · ',
     h('button', { type:'button', text:'쿠키 설정', onclick(){ $('#cookie').classList.add('open'); } }),
-    h('div', { text:'버전 12.27-9' }));
+    h('div', { text:'버전 12.27-10' }));
 }
 
 /* =========================================================
