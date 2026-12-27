@@ -316,8 +316,8 @@
   .toast.show{transform:translate(-50%,0);visibility:visible;opacity:1;transition:transform .25s,opacity .2s,visibility 0s}
   .foot{padding:18px 0 6px;font-size:12px;color:var(--muted);text-align:center;line-height:1.8}
   /* 글줄 정리: 낱말 중간에서 안 끊고, 한 글자만 줄 끝·다음 줄에 덩그러니 남지 않게 줄 길이를 고르게 */
-  .review,.quote,.info-box,.row .v,.toast{word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty}
-  .review,.quote{text-wrap:balance}
+  body{word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}   /* 사이트의 모든 글에 적용 */
+  h1,h2,h3,.review,.quote,.toast,.empty,.cookie p,#listTitle{text-wrap:balance}
   .foot > div{word-break:keep-all;text-wrap:balance}   /* 줄이 넘어가도 낱말 중간에서 안 끊기고 줄 길이가 고르게 */
   .foot a,.foot button{color:var(--muted);background:none;border:0;padding:0;font-size:12px;text-decoration:underline}
   /* ---------- 애플식 둥글기·여백 ----------
@@ -1049,7 +1049,7 @@ function footer(){
     h('a', { href:'policy.html#terms', text:'이용약관' }), ' · ',
     h('a', { href:'policy.html#cookie', text:'쿠키정책' }), ' · ',
     h('button', { type:'button', text:'쿠키 설정', onclick(){ $('#cookie').classList.add('open'); } }),
-    h('div', { text:'버전 12.27-11' }));
+    h('div', { text:'버전 12.27-12' }));
 }
 
 /* =========================================================
