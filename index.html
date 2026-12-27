@@ -322,10 +322,11 @@
   /* 카드 사진: 3장부터 옆으로 밀어서 넘김. 화면 끝까지 흘러가게 하고 다음 사진이 살짝 보이게 */
   .photos{display:flex;gap:6px;border-radius:0;overflow:visible}
   .photos .ph{flex:1 1 0;min-width:0;border-radius:18px}
-  .photos.many{overflow-x:auto;overflow-y:hidden;margin-left:calc(-1 * var(--in));margin-right:calc(-1 * var(--in));padding:0 var(--in);scroll-padding:0 var(--in);scroll-snap-type:x proximity;
-    -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+  .photos.many{overflow-x:auto;overflow-y:hidden;margin-left:calc(-1 * var(--in));margin-right:calc(-1 * var(--in));padding:0 var(--in);scrollbar-width:none}
   .photos.many::-webkit-scrollbar{display:none}
-  .photos.many .ph{flex:0 0 42%;scroll-snap-align:start}
+  .photos.many .ph{flex:0 0 42%}
+  .photos{touch-action:pan-y}   /* 옆으로 미는 건 아이폰 스크롤에 맡기지 않고 직접 움직임 (아이폰에서 안 밀리던 문제) */
+  .photos.back{transition:transform .38s cubic-bezier(.22,1,.36,1)}
   .sheet.dragging .card:active > *{opacity:1}
   /* 시트와 같은 모서리에 겹쳐 그리면 곡선이 깨져 보여서 1px 안쪽에 그림 */
   .actions{left:calc(var(--edge) + 1px);right:calc(var(--edge) + 1px);bottom:calc(var(--edge) + 1px);padding:calc(var(--pad) - 1px);border-radius:0 0 calc(var(--r-sheet) - 1px) calc(var(--r-sheet) - 1px)}
@@ -398,7 +399,7 @@
     .card h3{font-size:19px}
     .card-top,.tags,.photos,.quote{width:100%}
     .photos .ph{aspect-ratio:auto;height:clamp(130px,13vw,220px)}
-    .photos.many{margin-left:0;margin-right:0;padding:0;scroll-padding:0;border-radius:18px}.photos.many .ph{flex-basis:calc((100% - 12px) / 3)}   /* PC는 한 번에 3장 */
+    .photos.many{margin-left:0;margin-right:0;padding:0;border-radius:18px}.photos.many .ph{flex-basis:calc((100% - 12px) / 3)}   /* PC는 한 번에 3장 */
     .quote{font-size:15px}
     .actions{padding:10px 39px 13px}
     .actions button{flex-direction:row;justify-content:center;gap:8px;min-height:48px;padding:8px 12px;font-size:15px}
@@ -844,22 +845,37 @@ function rollCount(el, to){
 (function(){
   const list = $('#list'), el = $('#sheet'); if (!list || !el) return;
   let x0 = 0, y0 = 0, h0 = 0, s0 = 0, hs = null, dir = 0, off = true, moved = false, touching = false, tr = null, glide = 0;   // dir 1=아래(닫기) -1=위(펼치기)
+  let ph = null, pan = null, sl0 = 0, trx = null;   // 사진 줄을 옆으로 미는 중
   const stopGlide = () => { cancelAnimationFrame(glide); glide = 0; };
   list.addEventListener('touchstart', e => {
     stopGlide(); touching = true;
-    if (dir) return;
+    if (dir || pan) return;
     off = e.touches.length !== 1 || sheetState === 'mini'; moved = false;
     if (off) return;
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; s0 = list.scrollTop; tr = tracker(); tr.add(e.timeStamp, y0);
+    ph = e.target.closest ? e.target.closest('.photos') : null;
+    if (ph){ cancelAnimationFrame(ph._g); ph.classList.remove('back'); trx = tracker(); trx.add(e.timeStamp, x0); }
   }, { passive:true });
   list.addEventListener('touchmove', e => {
     if (off) return;
     const t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
     tr.add(e.timeStamp, t.clientY);
+    if (pan){                                              // 사진: 손가락을 그대로 따라오고, 끝에서는 고무줄처럼 덜 따라옴
+      if (e.cancelable) e.preventDefault();
+      trx.add(e.timeStamp, t.clientX);
+      const max = Math.max(0, pan.scrollWidth - pan.clientWidth), want = sl0 - dx, at = Math.min(max, Math.max(0, want));
+      pan.scrollLeft = at;
+      pan.style.transform = want === at ? '' : `translateX(${(at - want) * .35}px)`;
+      return;
+    }
     if (!dir){
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 4) return;
+      if (Math.abs(dx) > Math.abs(dy)){
+        if (ph && e.cancelable){ pan = ph; sl0 = ph.scrollLeft; x0 = t.clientX; e.preventDefault(); } else off = true;
+        return;
+      }
       const down = dy > 0 && s0 <= 0, up = dy < 0 && sheetState === 'base' && e.cancelable;
-      if (Math.abs(dx) >= Math.abs(dy) || !(down || up)){ off = true; return; }
+      if (!(down || up)){ off = true; return; }
       dir = down ? 1 : -1; hs = sheetHeights(); h0 = el.offsetHeight;
     }
     if (e.cancelable) e.preventDefault();
@@ -874,8 +890,25 @@ function rollCount(el, to){
     el.style.height = Math.min(hh, hs.full) + 'px';
     if (dir < 0) list.scrollTop = s0 + (fullUp ? over : 0);
   }, { passive:false });
+  /* 사진에서 손을 뗐을 때: 끝을 넘겼으면 제자리로 돌아오고, 아니면 민 속도로 조금 더 흘러감 */
+  function endPan(e){
+    const p = pan, v = e.type === 'touchend' ? -trx.v(e.timeStamp) : 0;   // v: 왼쪽으로 밀면 +
+    pan = null; off = true;
+    suppressClick = true; setTimeout(() => { suppressClick = false; }, 350);
+    if (p.style.transform){ p.classList.add('back'); p.style.transform = ''; return; }
+    if (Math.abs(v) < 80 || REDUCE.matches) return;
+    let last = performance.now(), x = p.scrollLeft, vv = v;
+    const max = p.scrollWidth - p.clientWidth;
+    const step = now => {
+      const dt = Math.min(50, Math.max(0, now - last)); last = now; x += vv * dt / 1000; vv *= Math.pow(.996, dt);
+      p.scrollLeft = x;
+      p._g = Math.abs(vv) > 20 && x > 0 && x < max ? requestAnimationFrame(step) : 0;
+    };
+    p._g = requestAnimationFrame(step);
+  }
   const end = e => {
     if (!e.touches.length) touching = false;
+    if (pan && !e.touches.length){ endPan(e); return; }
     if (!dir || e.touches.length) return;
     const d = dir, cancel = e.type !== 'touchend', v = cancel ? 0 : tr.v(e.timeStamp);   // v: 아래로 +
     dir = 0; off = true;
@@ -972,7 +1005,7 @@ function cardFor(p, i){
   return c;
 }
 function card(p, i){
-  return h('div', { role:'button', tabindex:'0', class:'card', onclick(e){ openDetail(p.id, e.currentTarget); },
+  return h('div', { role:'button', tabindex:'0', class:'card', onclick(e){ if (suppressClick) return; openDetail(p.id, e.currentTarget); },
       onkeydown(e){ if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openDetail(p.id, e.currentTarget); } } },
     h('div', { class:'card-top' },
       h('h3', {}, h('span', { class:'num', text:(i+1)+'.' }), p.name),
@@ -990,7 +1023,8 @@ function footer(){
     h('a', { href:'policy.html#privacy', text:'개인정보처리방침' }), ' · ',
     h('a', { href:'policy.html#terms', text:'이용약관' }), ' · ',
     h('a', { href:'policy.html#cookie', text:'쿠키정책' }), ' · ',
-    h('button', { type:'button', text:'쿠키 설정', onclick(){ $('#cookie').classList.add('open'); } }));
+    h('button', { type:'button', text:'쿠키 설정', onclick(){ $('#cookie').classList.add('open'); } }),
+    h('div', { text:'버전 12.27-6' }));
 }
 
 /* =========================================================
