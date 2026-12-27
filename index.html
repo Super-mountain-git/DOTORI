@@ -118,7 +118,7 @@
   #listTitle b{display:inline-block;transition:transform .2s ease}
   #listTitle b.roll{transform:translateY(-3px)}
   /* 시트 윗변 출렁임 (첫 등장 · 탭 바꿀 때) */
-  @keyframes wobble{0%,100%{border-radius:var(--r-sheet)}30%{border-radius:60% 40% var(--r-sheet) var(--r-sheet) / 52px 32px var(--r-sheet) var(--r-sheet)}60%{border-radius:40% 60% var(--r-sheet) var(--r-sheet) / 32px 48px var(--r-sheet) var(--r-sheet)}}
+  @keyframes wobble{0%,100%{border-radius:var(--r-win)}30%{border-radius:60% 40% var(--r-sheet) var(--r-sheet) / 32px 20px var(--r-sheet) var(--r-sheet)}60%{border-radius:40% 60% var(--r-sheet) var(--r-sheet) / 20px 30px var(--r-sheet) var(--r-sheet)}}
   @keyframes sheetIn{from{transform:translateY(70px)}70%{transform:translateY(-6px)}to{transform:none}}
   .sheet.enter{animation:sheetIn .42s cubic-bezier(.2,.8,.2,1) both,wobble .5s ease}
   .sheet.wobble{animation:wobble .45s ease}
@@ -334,7 +334,14 @@
   .modal-head{padding:12px 0 12px;gap:12px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
   .modal-head::before{content:"";position:absolute;left:50%;top:0;width:36px;height:5px;margin-left:-18px;border-radius:5px;background:var(--line)}   /* 끌어내리는 손잡이 */
   .x{width:40px;height:40px;flex:none}
-  .d-photos,.d-photos .ph,.review,.info-box,.btn{border-radius:var(--r-in)}
+  .d-photos,.d-photos .ph,.review,.info-box{border-radius:var(--r-in)}
+  .btn{border-radius:14px}
+  /* 누르는 것은 알약 대신 높이의 약 1/3 모서리. 안쪽 = 바깥 - 여백 */
+  .search,.boot .b-search{border-radius:18px}.search .go{border-radius:13px}.search .clear{border-radius:11px}
+  .seg,.boot .b-seg{border-radius:16px}.seg button{border-radius:13px}
+  .rs{border-radius:14px}.rs-knob{border-radius:9px}
+  .chip,.hints button,.acc .dongs button{border-radius:13px}.row .mini{border-radius:9px}
+  .btns .btn.wide:last-child{border-radius:14px 14px var(--r-in) var(--r-in)}   /* 창 맨 아래 버튼: 아래쪽 끝만 창과 나란하게 */
   form input[type=text],form textarea,form select,.radios label{border-radius:14px}
   .cookie{left:var(--edge);right:var(--edge);bottom:calc(var(--edge) + 76px + var(--pad) * 2);border-radius:32px;padding:16px}
   .cookie button{border-radius:16px}
@@ -344,6 +351,10 @@
   .boot .b-actions div{height:60px;border-radius:var(--r-act)}
   .boot .b-actions div:first-child{border-bottom-left-radius:var(--r-con)}
   .boot .b-actions div:last-child{border-bottom-right-radius:var(--r-con)}
+  /* 아래에 붙는 창: 위쪽 좌우 = 하단 버튼의 위쪽과 같은 둥글기, 아래쪽 = 아이폰 화면 곡선 */
+  :root{--r-win:var(--r-act) var(--r-act) var(--r-sheet) var(--r-sheet)}
+  .sheet,.boot .b-sheet{border-radius:var(--r-win)}
+  @media (max-width:699px){.modal{border-radius:var(--r-win)}}
 
   /* ---------- 누르는 느낌: 손이 닿는 순간 ---------- */
   button,a.btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:scale .12s ease-out,opacity .12s ease-out,background-color .12s ease-out}
