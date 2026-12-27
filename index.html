@@ -67,11 +67,11 @@
 
   /* ---------- 하단 시트 ---------- */
   .sheet{position:absolute;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(70,50,30,.14);
-    height:calc(42vh + 84px + env(safe-area-inset-bottom));height:calc(42dvh + 84px + env(safe-area-inset-bottom));transition:height .25s ease;display:flex;flex-direction:column}
+    height:calc(42vh + 84px + env(safe-area-inset-bottom));height:calc(42dvh + 84px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
   .sheet.full{height:calc(100vh - env(safe-area-inset-top) - 140px);height:calc(100dvh - env(safe-area-inset-top) - 140px)}   /* 크게 봐도 검색창·필터 아래에서 멈춤 (손잡이가 가려지지 않게) */
   .sheet.mini{height:calc(84px + 66px + env(safe-area-inset-bottom))}
-  .sheet.mini .range,.sheet.mini .list{visibility:hidden}
-  .sheet.dragging{transition:none}
+  .sheet.mini .range,.sheet.mini .list{visibility:hidden;transition:visibility 0s .22s}   /* 다 접힌 뒤에 숨김 */
+  .sheet.mini.dragging .range,.sheet.mini.dragging .list{visibility:visible;transition:none}
   .sheet-head{padding:6px 18px 8px;flex:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
   .handle{display:block;margin:0 auto 2px;width:88px;height:30px;border:0;background:transparent;position:relative}
   .handle::before{content:"";position:absolute;left:28px;right:28px;top:12px;height:5px;border-radius:5px;background:var(--line)}
@@ -118,7 +118,7 @@
   #listTitle b{display:inline-block;transition:transform .2s ease}
   #listTitle b.roll{transform:translateY(-3px)}
   /* 시트 윗변 출렁임 (첫 등장 · 탭 바꿀 때) */
-  @keyframes wobble{0%{border-radius:22px 22px 0 0}30%{border-radius:60% 40% 0 0 / 34px 18px 0 0}60%{border-radius:40% 60% 0 0 / 16px 30px 0 0}100%{border-radius:22px 22px 0 0}}
+  @keyframes wobble{0%,100%{border-radius:var(--r-win)}30%{border-radius:60% 40% var(--r-sheet) var(--r-sheet) / 32px 20px var(--r-sheet) var(--r-sheet)}60%{border-radius:40% 60% var(--r-sheet) var(--r-sheet) / 20px 30px var(--r-sheet) var(--r-sheet)}}
   @keyframes sheetIn{from{transform:translateY(70px)}70%{transform:translateY(-6px)}to{transform:none}}
   .sheet.enter{animation:sheetIn .42s cubic-bezier(.2,.8,.2,1) both,wobble .5s ease}
   .sheet.wobble{animation:wobble .45s ease}
@@ -145,7 +145,7 @@
   #btnNear{background:#DFE5D2;color:#3E4C2E}
   #btnNear[aria-pressed="true"]{background:#C9D4B6;color:#2F3B22;box-shadow:inset 0 0 0 2px #8FA077}
   #btnRegion{background:#F0DDB4;color:#5C4229}
-  .actions button.primary{background:#8C6A47;color:#fff}
+  .actions button.primary{background:#BA9871;color:#38240F}
   .actions button:active{filter:brightness(.95)}
 
   /* ---------- 지도 핀 ---------- */
@@ -169,7 +169,7 @@
   .sk-line.s{height:14px;width:35%;margin-top:10px}
   .sk-ph{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px}
   .sk-ph div{aspect-ratio:1/1;border-radius:6px}
-  @media (prefers-reduced-motion:reduce){.sk{animation:none}.sheet{transition:none}}
+  @media (prefers-reduced-motion:reduce){.sk{animation:none}}
 
   /* ---------- 아이폰 화면 크기별 최적화 ---------- */
   .seg button,.chip,.acc .dongs button{min-height:40px}
@@ -299,13 +299,77 @@
   .toast.show{transform:translate(-50%,0);visibility:visible;opacity:1;transition:transform .25s,opacity .2s,visibility 0s}
   .foot{padding:18px 0 6px;font-size:12px;color:var(--muted);text-align:center;line-height:1.8}
   .foot a,.foot button{color:var(--muted);background:none;border:0;padding:0;font-size:12px;text-decoration:underline}
+  /* ---------- 애플식 둥글기·여백 ----------
+     떠 있는 창은 화면 가장자리에서 사방 똑같이 --edge 만큼 떨어지고,
+     안쪽 둥글기 = 바깥 둥글기 - 안쪽 여백 (모서리가 같은 중심을 공유) */
+  :root{--edge:10px;--pad:14px;--in:20px;--r-sheet:40px;--r-act:20px;--r-con:calc(var(--r-sheet) - var(--pad));--r-in:calc(var(--r-sheet) - var(--in))}
+  @media (max-width:379px){:root{--edge:8px;--pad:12px;--in:18px;--r-sheet:34px}}
+  /* 아이폰 화면 모서리 둥글기 - 가장자리 여백(10) = 시트 둥글기. 15·16 / Plus·Pro Max(예전) → 45, 16 Pro·17 / 16·17 Pro Max → 52 */
+  @media (min-width:392px) and (max-width:394px),(min-width:428px) and (max-width:432px){:root{--r-sheet:45px;--in:22px}}
+  @media (min-width:400px) and (max-width:405px),(min-width:436px) and (max-width:444px){:root{--r-sheet:52px;--in:24px}}
+  /* 카카오 축척·로고: 시트 바로 위에 (지도 출처 표시라 숨기지 않음) */
+  #map > .kk-logo{left:calc(var(--edge) + 12px)!important;bottom:var(--logo-b,calc(42vh + 100px))!important}
+  .top{padding:calc(env(safe-area-inset-top) + var(--edge)) var(--edge) 8px}
+  .search{padding:0 5px 0 15px}
+  .search .go{width:auto;height:calc(100% - 10px);aspect-ratio:1}
+  .filters{margin:4px calc(-1 * var(--edge)) -6px;padding:6px var(--edge) 10px}
+  .clear-filter{right:var(--edge)}
+  .sheet{left:var(--edge);right:var(--edge);bottom:var(--edge);border-radius:var(--r-sheet);overflow:hidden;box-shadow:0 8px 32px rgba(70,50,30,.2);
+    height:calc(42vh + 84px);height:calc(42dvh + 84px)}
+  @media (max-height:700px){.sheet{height:calc(36vh + 84px);height:calc(36dvh + 84px)}}
+  .sheet.full{height:calc(100vh - env(safe-area-inset-top) - 132px - var(--edge));height:calc(100dvh - env(safe-area-inset-top) - 132px - var(--edge))}
+  .sheet.mini{height:calc(68px + 60px + var(--pad) * 2);margin:0;padding:0;border:0;background:var(--surface);font-size:inherit;font-weight:inherit}   /* 주소 '복사' 버튼(.mini) 모양이 시트에 섞이지 않게 */
+  .sheet-head{padding:6px var(--in) 8px}
+  .list{padding:0 var(--in) calc(76px + var(--pad) * 2);margin-bottom:2px}
+  .photos{border-radius:var(--r-in)}
+  /* 시트와 같은 모서리에 겹쳐 그리면 곡선이 깨져 보여서 1px 안쪽에 그림 */
+  .actions{left:calc(var(--edge) + 1px);right:calc(var(--edge) + 1px);bottom:calc(var(--edge) + 1px);padding:calc(var(--pad) - 1px);border-radius:0 0 calc(var(--r-sheet) - 1px) calc(var(--r-sheet) - 1px)}
+  /* 시트 모서리에 닿는 쪽만 시트와 같은 중심의 곡선(시트 - 여백), 나머지 모서리는 작게 */
+  .actions button{border-radius:var(--r-act)}
+  .actions button:first-child{border-bottom-left-radius:var(--r-con)}
+  .actions button:last-child{border-bottom-right-radius:var(--r-con)}
+  @media (max-width:340px){.actions button{font-size:12.5px;padding:10px 2px;white-space:nowrap}}
+  .overlay{padding:calc(env(safe-area-inset-top) + var(--edge)) var(--edge) var(--edge)}
+  .modal{border-radius:var(--r-sheet);padding:8px var(--in) var(--in);max-height:100%}
+  .modal-head{padding:12px 0 12px;gap:12px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+  .modal-head::before{content:"";position:absolute;left:50%;top:0;width:36px;height:5px;margin-left:-18px;border-radius:5px;background:var(--line)}   /* 끌어내리는 손잡이 */
+  .x{width:40px;height:40px;flex:none}
+  .d-photos,.d-photos .ph,.review,.info-box{border-radius:var(--r-in)}
+  .btn{border-radius:14px}
+  /* 누르는 것은 알약 대신 높이의 약 1/3 모서리. 안쪽 = 바깥 - 여백 */
+  .search,.boot .b-search{border-radius:18px}.search .go{border-radius:13px}.search .clear{border-radius:11px}
+  .seg,.boot .b-seg{border-radius:16px}.seg button{border-radius:13px}
+  .rs{border-radius:14px}.rs-knob{border-radius:9px}
+  .chip,.hints button,.acc .dongs button{border-radius:13px}.row .mini{border-radius:9px}
+  .btns .btn.wide:last-child{border-radius:14px 14px var(--r-in) var(--r-in)}   /* 창 맨 아래 버튼: 아래쪽 끝만 창과 나란하게 */
+  form input[type=text],form textarea,form select,.radios label{border-radius:14px}
+  .cookie{left:var(--edge);right:var(--edge);bottom:calc(var(--edge) + 76px + var(--pad) * 2);border-radius:32px;padding:16px}
+  .cookie button{border-radius:16px}
+  .boot .b-top{left:var(--edge);right:var(--edge);top:calc(env(safe-area-inset-top) + var(--edge))}
+  .boot .b-sheet{left:var(--edge);right:var(--edge);bottom:var(--edge);height:calc(42dvh + 84px);border-radius:var(--r-sheet);padding:20px var(--in)}
+  .boot .b-actions{left:calc(var(--edge) + var(--pad));right:calc(var(--edge) + var(--pad));bottom:calc(var(--edge) + var(--pad))}
+  .boot .b-actions div{height:60px;border-radius:var(--r-act)}
+  .boot .b-actions div:first-child{border-bottom-left-radius:var(--r-con)}
+  .boot .b-actions div:last-child{border-bottom-right-radius:var(--r-con)}
+  /* 아래에 붙는 창: 위쪽 좌우 = 하단 버튼의 위쪽과 같은 둥글기, 아래쪽 = 아이폰 화면 곡선 */
+  :root{--r-win:var(--r-act) var(--r-act) var(--r-sheet) var(--r-sheet)}
+  .sheet,.boot .b-sheet{border-radius:var(--r-win)}
+  @media (max-width:699px){.modal{border-radius:var(--r-win)}}
+
+  /* ---------- 누르는 느낌: 손이 닿는 순간 ---------- */
+  button,a.btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:scale .12s ease-out,opacity .12s ease-out,background-color .12s ease-out}
+  button:active,a.btn:active{scale:.96}
+  .card:active{scale:.985;opacity:.7}
+  .handle:active,.pin:active,.acc > button:active,.foot button:active{scale:none}
+  .acc > button:active,.foot button:active{opacity:.55}
+  @media (prefers-reduced-motion:reduce){button:active,a.btn:active{scale:none;opacity:.7}}
   /* ---------- PC 화면 (창 폭 900px 이상이면 자동) ---------- */
   .d-photos.drag{scroll-snap-type:none;cursor:grabbing;user-select:none;-webkit-user-select:none}
   .d-photos img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
   @media (hover:hover) and (pointer:fine){.d-photos{cursor:grab}.d-photos.drag{cursor:grabbing}.sheet-head{cursor:pointer}.sheet.dragging .sheet-head{cursor:grabbing}}
   @media (min-width:900px){
     .top{left:25%;right:25%}              /* 검색바: 화면의 2/4, 가운데 */
-    .sheet,.actions{left:20%;right:20%}   /* 맛집 목록: 화면의 3/5, 가운데 */
+    .sheet{left:20%;right:20%}.actions{left:calc(20% + 1px);right:calc(20% + 1px)}   /* 맛집 목록: 화면의 3/5, 가운데 */
     .top{padding:18px 0 8px}
     .filters{margin:6px 0 -6px;padding:6px 0 10px}
     .clear-filter{right:0;top:80px}
@@ -327,15 +391,19 @@
     .card-top,.tags,.photos,.quote{width:100%}
     .photos .ph{aspect-ratio:auto;height:clamp(130px,13vw,220px)}
     .quote{font-size:15px}
-    .actions{padding:10px 40px 14px}
+    .actions{padding:10px 39px 13px}
     .actions button{flex-direction:row;justify-content:center;gap:8px;min-height:48px;padding:8px 12px;font-size:15px}
     .actions button .ic{font-size:18px}
     .modal{max-width:680px;padding:10px 28px 28px}
+    /* 버튼이 창 모서리에서 멀어서 네 모서리를 똑같이. 지도 로고는 창에 안 가려지니 원래 자리 */
+    .actions button,.actions button:first-child,.actions button:last-child,.boot .b-actions div,.boot .b-actions div:first-child,.boot .b-actions div:last-child{border-radius:16px}
+    .btns .btn.wide:last-child{border-radius:14px}
+    #map > .kk-logo{left:6px!important;bottom:4px!important}
     .d-photos .ph{flex-basis:62%}
     .cookie{bottom:88px}
     .boot .b-top{left:25%;right:25%;top:18px}
     .boot .b-sheet{left:20%;right:20%;height:60vh;height:60dvh}
-    .boot .b-actions{left:calc(20% + 40px);right:calc(20% + 40px);bottom:14px}
+    .boot .b-actions{left:calc(20% + 40px);right:calc(20% + 40px);bottom:calc(var(--edge) + 14px)}
     .boot .b-actions div{height:48px}
   }
   @media (min-width:900px) and (hover:hover){
@@ -893,6 +961,20 @@ function pinEl(p, active){
   b.addEventListener('click', e => { e.stopPropagation(); openDetail(p.id, b); });
   return b;
 }
+/* 카카오 축척·로고를 시트 바로 위로. 시트를 크게 펼치면 더 올라가지 않고 시트 뒤에 있음 */
+function liftLogo(box){
+  const a = box.querySelector('a[href*="map.kakao.com"]'), el = a && [...box.children].find(c => c.contains(a));
+  if (!el) return;
+  el.classList.add('kk-logo');
+  const sh = $('#sheet');
+  const put = () => {
+    if (sheetState === 'full') return;
+    const gap = parseFloat(getComputedStyle(sh).bottom) || 0;
+    box.style.setProperty('--logo-b', Math.round(Math.min(sh.offsetHeight, innerHeight * .6) + gap + 4) + 'px');
+  };
+  put();
+  if (window.ResizeObserver && !box._logoRO){ box._logoRO = new ResizeObserver(put); box._logoRO.observe(sh); }
+}
 const MapLayer = {
   kind: null, map: null, items: [], meItem: null, list: [], center: { ...CONFIG.DEFAULT_CENTER }, zoom: 15, ready: false,
 
@@ -904,7 +986,7 @@ const MapLayer = {
       await loadScript('https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey=' + encodeURIComponent(CONFIG.KAKAO_JS_KEY));
       await new Promise(r => kakao.maps.load(r));
       this.map = new kakao.maps.Map(box, { center: new kakao.maps.LatLng(this.center.lat, this.center.lng), level: 5 });
-      this.kind = 'kakao';
+      this.kind = 'kakao'; liftLogo(box);
       /* 사람이 지도를 끌거나 확대·축소한 뒤 멈추면 → 화면 안 맛집을 모두 보여줌 */
       kakao.maps.event.addListener(this.map, 'idle', () => {
         if (!userTouchAt || Date.now() - userTouchAt > 4000) return;
@@ -983,11 +1065,78 @@ function openOverlay(id){
   const f = ov.querySelector('button, a[href], input, select, textarea'); if (f) f.focus();
 }
 function closeOverlay(ov){
+  resetModal(ov);
   ov.classList.remove('open');
   if (ov.id === 'ovDetail'){ state.selected = null; history.replaceState(null, '', location.pathname); MapLayer.setMarkers(MapLayer.list); }
   if (lastFocus) lastFocus.focus();
 }
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* 애플식 스프링: 지금 보이는 위치에서 출발하고, 손가락 속도를 이어받고, 언제든 멈출 수 있음
+   damp 1 = 출렁임 없음, .8 = 살짝 출렁 / resp = 빠르기(초) */
+function spring(from, to, v, damp, resp, step, done){
+  let x = from - to, vel = v || 0, last = performance.now(), id = 0;
+  const w = 2 * Math.PI / resp;
+  const tick = now => {
+    let dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+    while (dt > 0){ const d = Math.min(dt, .004); vel += (-w * w * x - 2 * damp * w * vel) * d; x += vel * d; dt -= d; }
+    if (Math.abs(x) < .5 && Math.abs(vel) < 20){ id = 0; step(to); done && done(); return; }
+    step(to + x);
+    if (id) id = requestAnimationFrame(tick);
+  };
+  id = requestAnimationFrame(tick);
+  return { stop(){ cancelAnimationFrame(id); id = 0; } };
+}
+/* 최근 0.1초 동안의 손가락 속도(px/초). 멈췄다가 떼면 0 */
+function tracker(){
+  let a = [];
+  return { add(t, y){ a.push([t, y]); while (a.length > 2 && t - a[0][0] > 100) a.shift(); },
+    v(t){ const n = a.length; if (n < 2 || t - a[n - 1][0] > 80) return 0; const dt = a[n - 1][0] - a[0][0]; return dt > 0 ? (a[n - 1][1] - a[0][1]) / dt * 1000 : 0; } };
+}
+const project = v => v / 1000 * .998 / (1 - .998);   // 튕긴 속도로 어디까지 갈지 (스크롤 감속과 같은 식)
+
+/* 창 윗부분을 아래로 끌어서 닫기 (가게 상세 · 지역 · 제보 공통) */
+function resetModal(ov){
+  if (ov._sp){ ov._sp.stop(); ov._sp = null; }
+  ov._y = 0; ov.style.backgroundColor = '';
+  const m = ov.querySelector('.modal'); m.style.transform = m.style.transition = '';
+}
+(function(){
+  let ov = null, m = null, pid = null, y0 = 0, base = 0, size = 1, moved = false, tr = null;
+  const put = y => { ov._y = y; m.style.transform = `translateY(${y}px)`; ov.style.backgroundColor = `rgba(46,42,37,${.45 * (1 - Math.min(1, Math.max(0, y / size)))})`; };
+  document.addEventListener('pointerdown', e => {
+    if (pid != null || e.button !== 0) return;
+    const head = e.target.closest('.overlay.open .modal-head'); if (!head || e.target.closest('button')) return;
+    ov = head.closest('.overlay'); m = ov.querySelector('.modal'); pid = e.pointerId;
+    if (ov._sp){ ov._sp.stop(); ov._sp = null; }      // 움직이는 중에도 그 자리에서 잡힘
+    base = ov._y || 0; size = m.offsetHeight + 20; y0 = e.clientY; moved = false; tr = tracker(); tr.add(e.timeStamp, e.clientY);
+    try { head.setPointerCapture(pid); } catch(_){}
+  });
+  document.addEventListener('pointermove', e => {
+    if (e.pointerId !== pid) return;
+    tr.add(e.timeStamp, e.clientY);
+    if (!moved){ if (Math.abs(e.clientY - y0) < 6) return; moved = true; y0 = e.clientY; m.getAnimations().forEach(a => a.finish()); m.style.transition = 'none'; }
+    const y = base + e.clientY - y0;
+    put(y > 0 ? y : y * .2);                          // 위로는 고무줄처럼 덜 따라옴
+  });
+  const end = e => {
+    if (e.pointerId !== pid) return;
+    pid = null;
+    const y = ov._y || 0, v = moved ? tr.v(e.timeStamp) : 0, o = ov, box = m, h = size;
+    if (!moved && !y) return;
+    const go = yy => { o._y = yy; box.style.transform = `translateY(${yy}px)`; o.style.backgroundColor = `rgba(46,42,37,${.45 * (1 - Math.min(1, Math.max(0, yy / h)))})`; };
+    if (e.type !== 'pointercancel' && y + project(v) > h * .45){
+      const fin = () => { o.style.transition = 'none'; closeOverlay(o); box.style.transition = 'none'; void o.offsetWidth; o.style.transition = box.style.transition = ''; };
+      if (REDUCE.matches) return fin();
+      o._sp = spring(y, h, Math.max(v, 0), 1, .3, yy => go(Math.min(yy, h)), fin);
+    } else {
+      if (REDUCE.matches) return resetModal(o);
+      o._sp = spring(y, 0, v, v ? .85 : 1, .32, go, () => resetModal(o));
+    }
+  };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+})();
+document.addEventListener('touchstart', () => {}, { passive: true });   // 아이폰 사파리에서 :active(누른 모양)가 바로 나오게
 function openDetail(id, src){
   const p = state.places.find(x => x.id === id); if (!p) return;
   const srcRect = src && src.getBoundingClientRect ? src.getBoundingClientRect() : null;
@@ -1258,11 +1407,19 @@ $('#qClear').addEventListener('click', () => { $('#q').value = ''; setQuery('');
 $('#regionPill').addEventListener('click', () => { state.region = null; state.near = false; state.bounds = null; render(); });
 /* 목록 시트: 접힘(mini) · 기본(base) · 크게(full). 손잡이·제목 줄을 끌어서 바꿈, 제목 줄·손잡이를 누르면 접힘↔기본 */
 const SHEET = ['mini', 'base', 'full'];
-let sheetState = 'base', suppressClick = false;
-function sheetTo(s){
+let sheetState = 'base', suppressClick = false, sheetSpring = null;
+/* v = 손을 뗄 때 속도. 지금 보이는 높이에서 출발해 목표 높이까지 스프링으로 이동 */
+function sheetTo(s, v = 0){
   sheetState = s;
-  const el = $('#sheet');
+  const el = $('#sheet'), from = el.offsetHeight;
+  if (sheetSpring){ sheetSpring.stop(); sheetSpring = null; }
   el.classList.toggle('mini', s === 'mini'); el.classList.toggle('full', s === 'full');
+  el.style.height = '';
+  const to = el.offsetHeight;
+  if (!REDUCE.matches && (Math.abs(to - from) > 1 || v)){
+    el.style.height = from + 'px';
+    sheetSpring = spring(from, to, v, Math.abs(v) > 300 ? .82 : 1, .34, x => { el.style.height = Math.max(60, x) + 'px'; }, () => { sheetSpring = null; el.style.height = ''; });
+  }
   const hd = $('#handle');
   hd.setAttribute('aria-expanded', String(s !== 'mini'));
   hd.setAttribute('aria-label', s === 'mini' ? '목록 펼치기' : s === 'base' ? '목록 접기 (위로 끌면 크게 보기)' : '목록 작게 보기');
@@ -1270,29 +1427,32 @@ function sheetTo(s){
 function sheetOpen(){ if (sheetState === 'mini') sheetTo('base'); }
 function sheetHeights(){
   const el = $('#sheet'), keep = sheetState, out = {};
-  el.classList.add('dragging');
+  const held = el.style.height; el.style.height = '';
   for (const s of SHEET){ el.classList.toggle('mini', s === 'mini'); el.classList.toggle('full', s === 'full'); out[s] = el.offsetHeight; }
   el.classList.toggle('mini', keep === 'mini'); el.classList.toggle('full', keep === 'full');
-  el.offsetHeight; el.classList.remove('dragging');
+  el.style.height = held;
   return out;
 }
 (function(){
   const el = $('#sheet'), head = el.querySelector('.sheet-head');
-  let y0 = 0, h0 = 0, hs = null, moved = false, pid = null;
+  let y0 = 0, h0 = 0, hs = null, moved = false, pid = null, onHandle = false, caught = false, tr = null;
   const toggle = () => sheetTo(sheetState === 'mini' ? 'base' : sheetState === 'base' ? 'mini' : 'base');
   head.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
     if ((e.target.closest('button') && !e.target.closest('#handle')) || e.target.closest('#range')) return;   // 슬라이더·버튼은 그냥 눌리게
     if (e.pointerType === 'mouse') e.preventDefault();                        // PC에서 글자 드래그 선택 막기
-    pid = e.pointerId; y0 = e.clientY; h0 = el.offsetHeight; moved = false; hs = null;
+    pid = e.pointerId; y0 = e.clientY; h0 = el.offsetHeight; moved = false; hs = null; tr = tracker(); tr.add(e.timeStamp, e.clientY);
+    caught = !!sheetSpring;                                                   // 움직이는 중이면 그 자리에서 멈춰 잡힘
+    if (caught){ sheetSpring.stop(); sheetSpring = null; }
+    onHandle = !!e.target.closest('#handle');
     try { head.setPointerCapture(pid); } catch(_){}
   });
   head.addEventListener('pointermove', e => {
     if (e.pointerId !== pid) return;
-    const dy = e.clientY - y0;
-    if (!moved && Math.abs(dy) < 8) return;
-    if (!moved){ moved = true; hs = sheetHeights(); el.classList.add('dragging'); }
-    let hh = h0 - dy;   /* ⑦ 끝을 넘어 당기면 고무줄처럼 덜 따라옴 */
+    tr.add(e.timeStamp, e.clientY);
+    if (!moved && Math.abs(e.clientY - y0) < 8) return;
+    if (!moved){ moved = true; y0 = e.clientY; hs = sheetHeights(); el.classList.add('dragging'); }
+    let hh = h0 - (e.clientY - y0);   /* ⑦ 끝을 넘어 당기면 고무줄처럼 덜 따라옴 */
     if (hh > hs.full) hh = hs.full + (hh - hs.full) * .3;
     if (hh < hs.mini) hh = hs.mini - (hs.mini - hh) * .3;
     el.style.height = hh + 'px';
@@ -1301,13 +1461,11 @@ function sheetHeights(){
     if (e.pointerId !== pid) return;
     pid = null;
     suppressClick = true; setTimeout(() => { suppressClick = false; }, 60);
-    if (!moved){ if (e.type === 'pointerup') toggle(); return; }   // 손잡이든 제목 줄이든 딸깍 누르면 접힘↔펼침
-    const cur = el.offsetHeight, dy = e.clientY - y0;
-    let target = SHEET.reduce((a, b) => Math.abs(hs[b] - cur) < Math.abs(hs[a] - cur) ? b : a);
-    const i = SHEET.indexOf(sheetState);
-    if (target === sheetState && Math.abs(dy) > 40) target = SHEET[Math.max(0, Math.min(2, i + (dy > 0 ? -1 : 1)))];
-    el.classList.remove('dragging'); el.offsetHeight;
-    el.style.height = ''; sheetTo(target);
+    if (!moved){ if (e.type === 'pointerup' && (onHandle || !caught)) toggle(); else if (caught) sheetTo(sheetState); return; }   // 손잡이든 제목 줄이든 딸깍 누르면 접힘↔펼침
+    /* 손 뗀 자리가 아니라, 튕긴 속도로 도착할 자리에서 가장 가까운 칸으로 */
+    const v = e.type === 'pointerup' ? -tr.v(e.timeStamp) : 0, goal = el.offsetHeight + project(v);
+    const target = SHEET.reduce((a, b) => Math.abs(hs[b] - goal) < Math.abs(hs[a] - goal) ? b : a);
+    el.classList.remove('dragging'); sheetTo(target, v);
   };
   head.addEventListener('pointerup', end);
   head.addEventListener('pointercancel', end);
