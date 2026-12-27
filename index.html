@@ -145,7 +145,7 @@
   #btnNear{background:#DFE5D2;color:#3E4C2E}
   #btnNear[aria-pressed="true"]{background:#C9D4B6;color:#2F3B22;box-shadow:inset 0 0 0 2px #8FA077}
   #btnRegion{background:#F0DDB4;color:#5C4229}
-  .actions button.primary{background:#8C6A47;color:#fff}
+  .actions button.primary{background:#BA9871;color:#38240F}
   .actions button:active{filter:brightness(.95)}
 
   /* ---------- 지도 핀 ---------- */
@@ -302,8 +302,13 @@
   /* ---------- 애플식 둥글기·여백 ----------
      떠 있는 창은 화면 가장자리에서 사방 똑같이 --edge 만큼 떨어지고,
      안쪽 둥글기 = 바깥 둥글기 - 안쪽 여백 (모서리가 같은 중심을 공유) */
-  :root{--edge:10px;--pad:14px;--in:20px;--r-sheet:40px;--r-act:calc(var(--r-sheet) - var(--pad));--r-in:calc(var(--r-sheet) - var(--in))}
+  :root{--edge:10px;--pad:14px;--in:20px;--r-sheet:40px;--r-act:20px;--r-con:calc(var(--r-sheet) - var(--pad));--r-in:calc(var(--r-sheet) - var(--in))}
   @media (max-width:379px){:root{--edge:8px;--pad:12px;--in:18px;--r-sheet:34px}}
+  /* 아이폰 화면 모서리 둥글기 - 가장자리 여백(10) = 시트 둥글기. 15·16 / Plus·Pro Max(예전) → 45, 16 Pro·17 / 16·17 Pro Max → 52 */
+  @media (min-width:392px) and (max-width:394px),(min-width:428px) and (max-width:432px){:root{--r-sheet:45px;--in:22px}}
+  @media (min-width:400px) and (max-width:405px),(min-width:436px) and (max-width:444px){:root{--r-sheet:52px;--in:24px}}
+  /* 카카오 축척·로고: 시트 바로 위에 (지도 출처 표시라 숨기지 않음) */
+  #map > .kk-logo{left:calc(var(--edge) + 12px)!important;bottom:var(--logo-b,calc(42vh + 100px))!important}
   .top{padding:calc(env(safe-area-inset-top) + var(--edge)) var(--edge) 8px}
   .search{padding:0 5px 0 15px}
   .search .go{width:auto;height:calc(100% - 10px);aspect-ratio:1}
@@ -315,10 +320,14 @@
   .sheet.full{height:calc(100vh - env(safe-area-inset-top) - 132px - var(--edge));height:calc(100dvh - env(safe-area-inset-top) - 132px - var(--edge))}
   .sheet.mini{height:calc(68px + 60px + var(--pad) * 2);margin:0;padding:0;border:0;background:var(--surface);font-size:inherit;font-weight:inherit}   /* 주소 '복사' 버튼(.mini) 모양이 시트에 섞이지 않게 */
   .sheet-head{padding:6px var(--in) 8px}
-  .list{padding:0 var(--in) calc(76px + var(--pad) * 2)}
+  .list{padding:0 var(--in) calc(76px + var(--pad) * 2);margin-bottom:2px}
   .photos{border-radius:var(--r-in)}
-  .actions{left:var(--edge);right:var(--edge);bottom:var(--edge);padding:var(--pad);border-radius:0 0 var(--r-sheet) var(--r-sheet)}
+  /* 시트와 같은 모서리에 겹쳐 그리면 곡선이 깨져 보여서 1px 안쪽에 그림 */
+  .actions{left:calc(var(--edge) + 1px);right:calc(var(--edge) + 1px);bottom:calc(var(--edge) + 1px);padding:calc(var(--pad) - 1px);border-radius:0 0 calc(var(--r-sheet) - 1px) calc(var(--r-sheet) - 1px)}
+  /* 시트 모서리에 닿는 쪽만 시트와 같은 중심의 곡선(시트 - 여백), 나머지 모서리는 작게 */
   .actions button{border-radius:var(--r-act)}
+  .actions button:first-child{border-bottom-left-radius:var(--r-con)}
+  .actions button:last-child{border-bottom-right-radius:var(--r-con)}
   @media (max-width:340px){.actions button{font-size:12.5px;padding:10px 2px;white-space:nowrap}}
   .overlay{padding:calc(env(safe-area-inset-top) + var(--edge)) var(--edge) var(--edge)}
   .modal{border-radius:var(--r-sheet);padding:8px var(--in) var(--in);max-height:100%}
@@ -333,6 +342,8 @@
   .boot .b-sheet{left:var(--edge);right:var(--edge);bottom:var(--edge);height:calc(42dvh + 84px);border-radius:var(--r-sheet);padding:20px var(--in)}
   .boot .b-actions{left:calc(var(--edge) + var(--pad));right:calc(var(--edge) + var(--pad));bottom:calc(var(--edge) + var(--pad))}
   .boot .b-actions div{height:60px;border-radius:var(--r-act)}
+  .boot .b-actions div:first-child{border-bottom-left-radius:var(--r-con)}
+  .boot .b-actions div:last-child{border-bottom-right-radius:var(--r-con)}
 
   /* ---------- 누르는 느낌: 손이 닿는 순간 ---------- */
   button,a.btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:scale .12s ease-out,opacity .12s ease-out,background-color .12s ease-out}
@@ -855,6 +866,20 @@ function pinEl(p, active){
   b.addEventListener('click', e => { e.stopPropagation(); openDetail(p.id, b); });
   return b;
 }
+/* 카카오 축척·로고를 시트 바로 위로. 시트를 크게 펼치면 더 올라가지 않고 시트 뒤에 있음 */
+function liftLogo(box){
+  const a = box.querySelector('a[href*="map.kakao.com"]'), el = a && [...box.children].find(c => c.contains(a));
+  if (!el) return;
+  el.classList.add('kk-logo');
+  const sh = $('#sheet');
+  const put = () => {
+    if (sheetState === 'full') return;
+    const gap = parseFloat(getComputedStyle(sh).bottom) || 0;
+    box.style.setProperty('--logo-b', Math.round(Math.min(sh.offsetHeight, innerHeight * .6) + gap + 4) + 'px');
+  };
+  put();
+  if (window.ResizeObserver && !box._logoRO){ box._logoRO = new ResizeObserver(put); box._logoRO.observe(sh); }
+}
 const MapLayer = {
   kind: null, map: null, items: [], meItem: null, list: [], center: { ...CONFIG.DEFAULT_CENTER }, zoom: 15, ready: false,
 
@@ -866,7 +891,7 @@ const MapLayer = {
       await loadScript('https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey=' + encodeURIComponent(CONFIG.KAKAO_JS_KEY));
       await new Promise(r => kakao.maps.load(r));
       this.map = new kakao.maps.Map(box, { center: new kakao.maps.LatLng(this.center.lat, this.center.lng), level: 5 });
-      this.kind = 'kakao';
+      this.kind = 'kakao'; liftLogo(box);
       /* 사람이 지도를 끌거나 확대·축소한 뒤 멈추면 → 화면 안 맛집을 모두 보여줌 */
       kakao.maps.event.addListener(this.map, 'idle', () => {
         if (!userTouchAt || Date.now() - userTouchAt > 4000) return;
