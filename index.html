@@ -1044,7 +1044,7 @@ function footer(){
     h('a', { href:'policy.html#terms', text:'이용약관' }), ' · ',
     h('a', { href:'policy.html#cookie', text:'쿠키정책' }), ' · ',
     h('button', { type:'button', text:'쿠키 설정', onclick(){ $('#cookie').classList.add('open'); } }),
-    h('div', { text:'버전 12.27-8' }));
+    h('div', { text:'버전 12.27-9' }));
 }
 
 /* =========================================================
@@ -1177,14 +1177,27 @@ const MapLayer = {
   fitRadius(c, r){
     userTouchAt = 0;
     if (this.kind !== 'kakao' || !this.ready || !c || !r) return;
-    const dLat = r / 111.32, dLng = r / (111.32 * Math.cos(c.lat * Math.PI / 180));
-    const b = new kakao.maps.LatLngBounds(new kakao.maps.LatLng(c.lat - dLat, c.lng - dLng), new kakao.maps.LatLng(c.lat + dLat, c.lng + dLng));
-    const wide = innerWidth >= 900, hs = sheetHeights();
-    this.map.setBounds(b, wide ? 90 : 140, 40, Math.round(Math.min(hs.base + 30, innerHeight * .62)), 40);
+    const map = this.map, box = $('#map'), W = box.clientWidth, H = box.clientHeight, LL = kakao.maps.LatLng;
+    const me = new LL(c.lat, c.lng), east = new LL(c.lat, c.lng + r / (111.32 * Math.cos(c.lat * Math.PI / 180)));
+    /* 그 거리의 원이 화면 너비에 딱 차는 가장 가까운 축척을 고름 (예전엔 목록 창 위 좁은 칸에 맞추느라 한두 단계 더 멀어졌음) */
+    let lv = map.getLevel(), pr = null;
+    try { pr = map.getProjection(); } catch(_){}
+    let px = pr ? Math.abs(pr.containerPointFromCoords(east).x - pr.containerPointFromCoords(me).x) : r * 1000 / Math.pow(2, lv - 3);
+    if (!(px > 0)) px = r * 1000 / Math.pow(2, lv - 3);
+    const want = Math.max(1, Math.min(14, lv + Math.ceil(Math.log2(2 * px / (W * 1.04)) - 1e-9)));
+    if (want !== lv) map.setLevel(want);
+    map.setCenter(me);
+    /* 내 위치가 머리말과 목록 창 사이 가운데에 오게 지도를 살짝 내림 */
+    try {
+      const sh = $('#sheet'), top = innerWidth >= 900 ? 70 : 100, bottom = H - Math.min(sh ? sh.offsetHeight : 0, H * .62), cy = top + Math.max(0, bottom - top) / 2;
+      pr = map.getProjection();
+      map.setCenter(pr.coordsFromContainerPoint(new kakao.maps.Point(W / 2, H / 2 + (H / 2 - cy))));
+    } catch(_){}
   },
   fit(list){
     userTouchAt = 0;   // 사이트가 스스로 옮기는 건 '지도 모드'로 안 바꿈
     if (!list || !list.length) return;
+    if (state.near && state.radius && state.me && !state.bounds) return this.fitRadius(state.me, state.radius);   // 내 주변 거리 보기에서는 항상 그 거리 기준으로 (가게 위치에 따라 지도가 두 번 튀지 않게)
     if (this.kind === 'kakao'){ const b = new kakao.maps.LatLngBounds(); list.forEach(p => b.extend(new kakao.maps.LatLng(p.lat, p.lng))); if (state.me) b.extend(new kakao.maps.LatLng(state.me.lat, state.me.lng)); this.map.setBounds(b, 140, 40, 320, 40); }
   },
   focus(p){
