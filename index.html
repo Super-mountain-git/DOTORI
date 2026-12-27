@@ -379,7 +379,8 @@
   /* 아래에 붙는 창: 위쪽 좌우 = 하단 버튼의 위쪽과 같은 둥글기, 아래쪽 = 아이폰 화면 곡선 */
   :root{--r-win:var(--r-act) var(--r-act) var(--r-sheet) var(--r-sheet)}
   .sheet,.boot .b-sheet{border-radius:var(--r-win)}
-  @media (max-width:699px){.modal{border-radius:var(--r-win)}}
+  @media (max-width:699px){.modal{border-radius:var(--r-win);transition-property:transform,border-radius}
+    .modal.tall{border-radius:var(--r-sheet)}}   /* 창이 화면 위까지 꽉 차면 위쪽도 아래와 같은 둥글기 (화면 모서리와 맞춤) */
 
   /* ---------- 누르는 느낌: 손이 닿는 순간 ---------- */
   button,a.btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:scale .12s ease-out,opacity .12s ease-out,background-color .12s ease-out}
@@ -1043,7 +1044,7 @@ function footer(){
     h('a', { href:'policy.html#terms', text:'이용약관' }), ' · ',
     h('a', { href:'policy.html#cookie', text:'쿠키정책' }), ' · ',
     h('button', { type:'button', text:'쿠키 설정', onclick(){ $('#cookie').classList.add('open'); } }),
-    h('div', { text:'버전 12.27-7' }));
+    h('div', { text:'버전 12.27-8' }));
 }
 
 /* =========================================================
@@ -1203,7 +1204,7 @@ const MapLayer = {
 let lastFocus = null;
 function openOverlay(id){
   lastFocus = document.activeElement;
-  const ov = $('#' + id); ov.classList.add('open');
+  const ov = $('#' + id); ov.classList.add('open'); tallCheck();
   const f = ov.querySelector('button, a[href], input, select, textarea'); if (f) f.focus();
 }
 function closeOverlay(ov){
@@ -1277,6 +1278,52 @@ function resetModal(ov){
     }
   };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+})();
+/* 창이 화면 위쪽까지 차면 'tall' → 위 모서리도 아래와 같은 둥글기 */
+function tallCheck(){
+  document.querySelectorAll('.overlay .modal').forEach(m => {
+    const ov = m.parentElement, room = ov.clientHeight - parseFloat(getComputedStyle(ov).paddingTop) - parseFloat(getComputedStyle(ov).paddingBottom);
+    m.classList.toggle('tall', m.offsetHeight >= room - 40);
+  });
+}
+if (window.ResizeObserver){ const ro = new ResizeObserver(tallCheck); document.querySelectorAll('.overlay .modal').forEach(m => ro.observe(m)); }
+addEventListener('resize', tallCheck);
+/* 창 안 내용을 맨 위에서 아래로 쓸어내려도 닫힘 (손잡이를 안 잡아도 됨) */
+(function(){
+  let ov = null, m = null, x0 = 0, y0 = 0, yd = 0, mode = 0, size = 1, tr = null;   // mode 0 미정, 1 닫는 중, -1 상관없는 몸짓
+  const paint = (o, box, h, y) => { o._y = y; box.style.transform = `translateY(${y}px)`; o.style.backgroundColor = `rgba(46,42,37,${.45 * (1 - Math.min(1, Math.max(0, y / h)))})`; };
+  document.addEventListener('touchstart', e => {
+    ov = null; if (e.touches.length !== 1) return;
+    const t = e.target, box = t.closest && t.closest('.overlay.open .modal');
+    if (!box || t.closest('.modal-head, input, textarea, select, [contenteditable]')) return;   // 윗부분은 기존 끌기가 맡음
+    m = box; ov = box.parentElement; if (ov._sp) { ov = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mode = 0; size = m.offsetHeight + 20;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!ov || mode < 0) return;
+    const c = e.touches[0], dx = c.clientX - x0, dy = c.clientY - y0;
+    if (!mode){
+      if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+      if (dy <= 0 || Math.abs(dx) > dy || m.scrollTop > 0){ mode = -1; return; }   // 위로·옆으로, 또는 내용이 내려가 있으면 평소 스크롤
+      mode = 1; yd = c.clientY; tr = tracker(); m.getAnimations().forEach(a => a.finish()); m.style.transition = 'none';
+    }
+    if (e.cancelable) e.preventDefault();
+    tr.add(e.timeStamp, c.clientY);
+    paint(ov, m, size, Math.max(0, c.clientY - yd));
+  }, { passive: false });
+  const end = e => {
+    if (!ov || mode !== 1){ ov = null; return; }
+    const o = ov, box = m, h = size, y = o._y || 0, v = tr.v(e.timeStamp); ov = null;
+    if (e.type === 'touchend' && (y > 70 || v > 350) && v > -150){   // 적당히만 내려도 슉 닫힘
+      const fin = () => { o.style.transition = 'none'; closeOverlay(o); box.style.transition = 'none'; void o.offsetWidth; o.style.transition = box.style.transition = ''; };
+      if (REDUCE.matches) return fin();
+      o._sp = spring(y, h, Math.max(v, 0), 1, .3, yy => paint(o, box, h, Math.min(yy, h)), fin);
+    } else {
+      if (REDUCE.matches) return resetModal(o);
+      o._sp = spring(y, 0, v, 1, .32, yy => paint(o, box, h, yy), () => resetModal(o));
+    }
+  };
+  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
 })();
 document.addEventListener('touchstart', () => {}, { passive: true });   // 아이폰 사파리에서 :active(누른 모양)가 바로 나오게
 function openDetail(id, src){
