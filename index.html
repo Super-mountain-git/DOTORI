@@ -326,7 +326,7 @@
     -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
   .photos.many::-webkit-scrollbar{display:none}
   .photos.many .ph{flex:0 0 42%;scroll-snap-align:start}
-  .sheet.dragging .card:active{scale:none;opacity:1}
+  .sheet.dragging .card:active > *{opacity:1}
   /* 시트와 같은 모서리에 겹쳐 그리면 곡선이 깨져 보여서 1px 안쪽에 그림 */
   .actions{left:calc(var(--edge) + 1px);right:calc(var(--edge) + 1px);bottom:calc(var(--edge) + 1px);padding:calc(var(--pad) - 1px);border-radius:0 0 calc(var(--r-sheet) - 1px) calc(var(--r-sheet) - 1px)}
   /* 시트 모서리에 닿는 쪽만 시트와 같은 중심의 곡선(시트 - 여백), 나머지 모서리는 작게 */
@@ -364,8 +364,10 @@
   /* ---------- 누르는 느낌: 손이 닿는 순간 ---------- */
   button,a.btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:scale .12s ease-out,opacity .12s ease-out,background-color .12s ease-out}
   button:active,a.btn:active{scale:.96}
-  .card{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:scale .12s ease-out,opacity .12s ease-out}
-  .card:active{scale:.985;opacity:.7}
+  .card{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  /* 카드 자체를 줄이거나 흐리게 하면 아이폰 사파리가 안쪽 사진 스크롤을 끊음 (WebKit 322849) → 글자만 흐리게 */
+  .card > :not(.photos){transition:opacity .12s ease-out}
+  .card:active > :not(.photos){opacity:.55}
   .handle:active,.pin:active,.acc > button:active,.foot button:active{scale:none}
   .acc > button:active,.foot button:active{opacity:.55}
   @media (prefers-reduced-motion:reduce){button:active,a.btn:active{scale:none;opacity:.7}}
@@ -835,37 +837,73 @@ function rollCount(el, to){
   };
   requestAnimationFrame(step);
 }
-/* 목록 맨 위에서 아래로 끌면: 새로고침처럼 늘어나지 않고 목록 창이 손가락을 따라 내려가며 닫힘 */
+/* 목록(가게 카드)을 잡고 움직일 때
+   - 기본 크기에서 위로: 목록 창이 손가락을 따라 쭉 올라와 커지고, 다 커지면 그대로 이어서 목록이 스크롤됨
+   - 맨 위에서 아래로: 새로고침처럼 늘어나지 않고 창이 내려가며 닫힘
+   - 옆으로: 사진 넘기기 (건드리지 않음) */
 (function(){
   const list = $('#list'), el = $('#sheet'); if (!list || !el) return;
-  let x0 = 0, y0 = 0, h0 = 0, hs = null, on = false, off = true, tr = null;   // off = 이번 터치는 스크롤이나 사진 넘기기
+  let x0 = 0, y0 = 0, h0 = 0, s0 = 0, hs = null, dir = 0, off = true, moved = false, touching = false, tr = null, glide = 0;   // dir 1=아래(닫기) -1=위(펼치기)
+  const stopGlide = () => { cancelAnimationFrame(glide); glide = 0; };
   list.addEventListener('touchstart', e => {
-    if (on) return;
-    off = e.touches.length !== 1 || list.scrollTop > 0 || sheetState === 'mini';
+    stopGlide(); touching = true;
+    if (dir) return;
+    off = e.touches.length !== 1 || sheetState === 'mini'; moved = false;
     if (off) return;
-    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; tr = tracker(); tr.add(e.timeStamp, y0);
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; s0 = list.scrollTop; tr = tracker(); tr.add(e.timeStamp, y0);
   }, { passive:true });
   list.addEventListener('touchmove', e => {
     if (off) return;
     const t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
-    if (!on){
-      if (!dx && !dy) return;
-      if (dy <= 0 || Math.abs(dx) >= dy || !e.cancelable){ off = true; return; }   // 위로 스크롤 · 옆으로 사진 넘기기
-      on = true; if (sheetSpring){ sheetSpring.stop(); sheetSpring = null; }
-      hs = sheetHeights(); h0 = el.offsetHeight; el.classList.add('dragging');
+    tr.add(e.timeStamp, t.clientY);
+    if (!dir){
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 4) return;
+      const down = dy > 0 && s0 <= 0, up = dy < 0 && sheetState === 'base' && e.cancelable;
+      if (Math.abs(dx) >= Math.abs(dy) || !(down || up)){ off = true; return; }
+      dir = down ? 1 : -1; hs = sheetHeights(); h0 = el.offsetHeight;
     }
-    e.preventDefault(); tr.add(e.timeStamp, t.clientY);
-    let hh = h0 - Math.max(0, dy);
+    if (e.cancelable) e.preventDefault();
+    if (!moved){
+      if (Math.abs(dy) < 8) return;                       // 살짝 떨린 건 누른 것으로 봄
+      moved = true; if (sheetSpring){ sheetSpring.stop(); sheetSpring = null; h0 = el.offsetHeight + dy; }
+      el.classList.add('dragging');
+    }
+    let hh = h0 - dy;
     if (hh < hs.mini) hh = hs.mini - (hs.mini - hh) * .3;
-    el.style.height = hh + 'px';
+    const over = Math.max(0, hh - hs.full), fullUp = dir < 0 && over > 0;
+    el.style.height = Math.min(hh, hs.full) + 'px';
+    if (dir < 0) list.scrollTop = s0 + (fullUp ? over : 0);
   }, { passive:false });
   const end = e => {
-    if (!on || e.touches.length) return;
-    on = false; off = true; el.classList.remove('dragging');
-    const cancel = e.type !== 'touchend', v = cancel ? 0 : tr.v(e.timeStamp), gone = h0 - el.offsetHeight;   // v: 아래로 +
-    sheetTo(!cancel && v > -150 && (gone > 60 || v > 350) ? 'mini' : sheetState, -v);   // 조금만 끌었거나 다시 올리면 제자리
+    if (!e.touches.length) touching = false;
+    if (!dir || e.touches.length) return;
+    const d = dir, cancel = e.type !== 'touchend', v = cancel ? 0 : tr.v(e.timeStamp);   // v: 아래로 +
+    dir = 0; off = true;
+    if (!moved){                                          // 거의 안 움직였으면 그냥 누른 것
+      if (!cancel){ if (e.cancelable) e.preventDefault(); const c = e.target.closest('a,button,.card'); if (c) c.click(); }
+      return;
+    }
+    el.classList.remove('dragging');
+    const h = el.offsetHeight;
+    if (d > 0){ sheetTo(!cancel && v > -150 && (h0 - h > 60 || v > 350) ? 'mini' : sheetState, -v); return; }
+    if (h >= hs.full - 1){ sheetTo('full'); fling(-v); return; }
+    sheetTo(!cancel && v < 150 && (h - h0 > 40 || v < -300) ? 'full' : 'base', -v);
   };
   list.addEventListener('touchend', end); list.addEventListener('touchcancel', end);
+  /* 창이 다 커진 뒤 튕긴 속도로 목록이 계속 미끄러짐 */
+  function fling(v){
+    if (Math.abs(v) < 80 || REDUCE.matches) return;
+    let last = performance.now(), y = list.scrollTop;
+    const step = now => {
+      if (sheetState !== 'full'){ glide = 0; return; }
+      const dt = Math.min(50, Math.max(0, now - last)); last = now; y += v * dt / 1000; v *= Math.pow(.998, dt);
+      list.scrollTop = y;
+      glide = Math.abs(v) > 20 && y > 0 && y < list.scrollHeight - list.clientHeight ? requestAnimationFrame(step) : 0;
+    };
+    glide = requestAnimationFrame(step);
+  }
+  /* 브라우저가 먼저 스크롤을 시작해 버린 경우에도 창은 커지게 */
+  list.addEventListener('scroll', () => { if (touching && !dir && sheetState === 'base' && list.scrollTop > s0 + 6) sheetTo('full'); }, { passive:true });
 })();
 function wobbleSheet(){ if (REDUCE.matches) return; const s = $('#sheet'); s.classList.remove('wobble'); void s.offsetWidth; s.classList.add('wobble'); s.addEventListener('animationend', () => s.classList.remove('wobble'), { once:true }); }
 /* PC: 마우스로 잡고 좌우로 끌면 사진이 넘어감 (휴대폰은 원래대로 손가락으로 밀기). 키보드는 ← → */
