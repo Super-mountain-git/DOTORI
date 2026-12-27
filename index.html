@@ -497,7 +497,7 @@ function clean(p){
   const lat = Number(p.lat), lng = Number(p.lng);
   if (!p.id || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
   return { id:s(p.id,40), name:s(p.name,60), category: p.category === '카페' ? '카페' : '음식점', keywords:s(p.keywords,100), area:s(p.area,30), dong:s(p.dong,40),
-    address:s(p.address,120), lat, lng, review:s(p.review,400), tags:s(p.tags,120), search:s(p.search,300), by: p.by === '찐친' ? '찐친' : '주인장', photos:s(p.photos,600), hours:s(p.hours,80), blog:s(p.blog,300), visited:s(p.visited,20) };
+    address:s(p.address,120), lat, lng, review:s(p.review,400), tags:s(p.tags,120), search:s(p.search,300), by: p.by === '찐친' ? '찐친' : '주인장', photos:s(p.photos,2000), hours:s(p.hours,80), blog:s(p.blog,300), visited:s(p.visited,20) };
 }
 
 /* =========================================================
@@ -741,7 +741,7 @@ function rollCount(el, to){
 function wobbleSheet(){ if (REDUCE.matches) return; const s = $('#sheet'); s.classList.remove('wobble'); void s.offsetWidth; s.classList.add('wobble'); s.addEventListener('animationend', () => s.classList.remove('wobble'), { once:true }); }
 function photosEl(p, cls){
   /* 사진이 없으면 사진 칸 자체를 안 그림 (이름·분류·한줄평만) */
-  const arr = splitList(p.photos).map(photoSrc).filter(Boolean).slice(0, cls === 'photos' ? 3 : 6);
+  const arr = splitList(p.photos).map(photoSrc).filter(Boolean).slice(0, cls === 'photos' ? 3 : 40);
   if (!arr.length) return null;
   const wrap = h('div', { class: cls });
   if (cls === 'photos') wrap.style.setProperty('--n', String(arr.length));
