@@ -562,7 +562,7 @@
 
 <!-- 쿠키 배너: 두 버튼 같은 모양 (다크패턴 금지) -->
 <div class="cookie" id="cookie" role="dialog" aria-labelledby="cookieTxt">
-  <p id="cookieTxt">지도 선택, 최근 불러온 맛집 목록처럼 <b>사이트가 동작하는 데 필요한 정보</b>만 이 기기에 저장해요. 방문 통계(구글 애널리틱스)는 허용할 때만 켜져요. <a href="policy.html#cookie" target="_blank" rel="noopener">쿠키정책</a></p>
+  <p id="cookieTxt">지도 선택, 최근 불러온 맛집 목록처럼 <b>사이트가 동작하는 데 필요한 정보</b>만 이 기기에 저장해요. 방문 수는 누군지 알 수 없게 숫자로만 세고, 구글 애널리틱스는 허용할 때만 켜져요. <a href="policy.html#cookie" target="_blank" rel="noopener">쿠키정책</a></p>
   <div class="two">
     <button type="button" data-consent="essential">필수만 사용</button>
     <button type="button" data-consent="all">통계도 허용</button>
@@ -1347,7 +1347,7 @@ document.addEventListener('touchstart', () => {}, { passive: true });   // 아�
 function openDetail(id, src){
   const p = state.places.find(x => x.id === id); if (!p) return;
   const srcRect = src && src.getBoundingClientRect ? src.getBoundingClientRect() : null;
-  state.selected = id;
+  state.selected = id; countHit(id);
   history.replaceState(null, '', '?place=' + encodeURIComponent(id));
   const blog = safeUrl(p.blog);
   const naverUrl = 'https://map.naver.com/p/search/' + encodeURIComponent(p.name + ' ' + p.address.replace(/\(.*?\)/g, ''));
@@ -1559,6 +1559,38 @@ function loadAnalytics(){
   window.dataLayer = window.dataLayer || [];
   window.gtag = function(){ dataLayer.push(arguments); };
   gtag('js', new Date()); gtag('config', id, { anonymize_ip: true });
+}
+
+/* =========================================================
+   방문 수 세기 — 숫자만 +1. 기기 번호·위치·검색어는 보내지 않음
+   같은 기기는 하루에 방문 1번, 가게마다 1번만 셈 (기록은 이 기기 안에만 남고 다음 날 지워짐)
+   주소 뒤에 ?count=off 를 붙여 한 번 열면 이 기기는 세지 않음 (?count=on 이면 다시 셈)
+   ========================================================= */
+let counted = null;   // 저장공간이 막힌 브라우저에서도 한 화면에서 두 번 세지 않게
+function countHit(id){
+  if (!CONFIG.API_URL || state.demo || navigator.webdriver || store.get('mj_nocount') === '1') return;
+  if (location.protocol !== 'https:') return;                                 // 내 컴퓨터에서 여는 테스트는 제외
+  const key = id || '_visit', today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);   // 한국 날짜
+  if (!counted || counted.d !== today){
+    try { counted = JSON.parse(store.get('mj_count')); } catch(e){}
+    if (!counted || counted.d !== today || !Array.isArray(counted.k)) counted = { d: today, k: [] };
+  }
+  if (counted.k.includes(key)) return;
+  const c = counted, save = () => store.set('mj_count', JSON.stringify(c));
+  c.k.push(key); save();
+  const undo = () => { c.k = c.k.filter(x => x !== key); save(); };           // 실패하면 다음에 다시 셈
+  fetch(CONFIG.API_URL, { method:'POST', keepalive:true, headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(id ? { action:'hit', place:id } : { action:'hit' }) })
+    .then(r => r.json()).then(j => { if (!j.ok) undo(); }).catch(undo);
+}
+function initCount(){
+  const u = new URL(location.href), q = u.searchParams.get('count');
+  if (q === 'off' || q === 'on'){
+    store.set('mj_nocount', q === 'off' ? '1' : '0');
+    const saved = store.get('mj_nocount') === (q === 'off' ? '1' : '0');
+    setTimeout(() => toast(!saved ? '이 브라우저에서는 설정을 저장하지 못했어요' : q === 'off' ? '이 기기는 방문자 수에서 빠져요' : '이 기기도 방문자 수에 들어가요'), 1800);   // 첫 화면이 걷힌 뒤에 보이게
+    u.searchParams.delete('count'); history.replaceState(null, '', u.pathname + u.search);   // 주소를 복사해 보내도 받는 사람은 정상으로 세게
+  }
+  countHit();
 }
 
 /* =========================================================
@@ -1779,6 +1811,7 @@ setTimeout(() => bootDone('data'), 8000);          // 혹시 응답이 아주 �
 MapLayer.init();
 loadData();
 initConsent();
+initCount();
 nearMe(true);   // 처음 들어오면 내 주변 500m (없으면 1km→3km→5km로 넓힘, 허용 안 하면 전체 지도)
 </script>
 </body>
